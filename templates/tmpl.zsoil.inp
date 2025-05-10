@@ -1,0 +1,304 @@
+@GeoDev_SARL_version: 24.06 24.06 24.06
+3 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 1 1 
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+-
+-
+-
+-
+STANDARD
+kN  m  deg  day  C  
+kN  m  deg  day  C  
+
+4 1
+CONTROL 1
+Default
+0.01 0.001 0.01 0.001 1 15 1 1 1 1 1 100 0 3 0.5 0 0.25 1.5
+1 0.01 0.01 1 1 5 5 0 0 0
+DYN_CONTROL 1
+Default
+0 0 0 0 3 -0.3 0.4225 0.8
+0 7.32055e+10 1 1 1
+0
+-0.3 0.5 1
+0 0 0 0 0
+PSH_CONTROL 1
+Default
+0 0 0 0 7.32055e+10 1 1 1 
+NONL_GEOM 0
+CONSTRUCTION 0  0
+THM_SETTINGS
+BISHOP_FLAG 1
+PROJECT_PRESELECTION
+5 0 0 0 0 1 
+NUM_MATERIALS= 0
+NUM_MATERIALS= 0
+LAYERED_BEAM_COMPONENTS 0
+SIG_EPS_FUN 0
+EXIST_FUNC 0
+LOAD_FUN 0
+DRIVERS 0
+Default
+0 0 0.5 1 0.1 1 0
+Default
+0 0 0 0 -1 0
+0 0 -1 0
+0
+1  1  0  1  0  0  0  1  0  0  0
+RAM_MAXIMUM
+100
+SOLVER_TYP
+3
+SOLVER_OOC
+0
+PRINTSTR
+0
+PRINTDISP
+0
+VISPL_REGUL_CONTINUUM
+0
+NROFPOINT_BINRESELE
+1
+NROFPOINT_BINRES_SHELL
+1
+NROFPOINT_BINRES_BEAM
+2
+ELEM_BIN_RSL
+930303
+ELEM_LAY_RSL
+63
+RSLT_IN_DEFORMED_CFG
+0
+PRINTTHS
+0
+THS_D
+1
+THS_V
+1
+THS_A
+1
+THS_DOF_CODE
+0
+THS_NODES_GROUP
+EMPTY
+THS_T1
+0
+THS_T2
+1
+ELEMENTS_CFG
+249
+STAB_CONSOL
+1
+1
+1
+1
+2
+2
+1
+1
+VERSION_TYPE
+0
+PRJ_COMPANY
+GeoDev
+PRJ_AUTHOR
+GeoDev
+PRJ_TITLE
+ZSoil example
+PRJ_DESCRIPTION
+  
+UPD_COORD_CONSTRUCTION_LARGE_DEF
+0
+ARC_LENGTH
+0  1
+0
+0
+
+AUGMENTED_LAGRANGIAN
+0  5  1e-06  2  100
+100  1
+0  1  0  1
+SEISMIC_DATA 0
+0
+PARAMETRIC_ANALYSIS 0
+CONTACT_PARAMETERS 1
+0 Base table
+EVOLUTION_FUN 0
+.icf
+
+.ing
+
+.inl
+
+.inb
+
+.inc
+
+.i0g
+
+.ibg
+
+.ijg
+
+.itg
+
+.iff
+
+.ilg
+
+.ilt
+
+.ipg
+
+.ivg
+
+.icg
+
+.ikg
+
+.iag
+
+.iig
+
+.img
+
+.izg
+
+.ieg
+
+.iph
+
+.iwh
+
+.isg
+
+.isl
+
+.iwf
+
+.iab
+
+.imb
+
+.iwb
+
+.ibf
+
+.glk
+
+.ilb
+
+.ihf
+
+.iuf
+
+.ghf
+
+.guf
+
+.gab
+
+.gmb
+
+.gsl
+
+.gwb
+
+.gwf
+
+.idg
+
+.isd
+0
+
+.ily
+
+.inm
+
+.iem
+
+.cld
+
+.igl
+
+.axs
+
+.pob
+
+.gob
+
+.sdm
+
+.psd
+
+.fac
+
+.mrt
+
+.idv
+
+.crc
+
+.spg
+
+.svg
+
+.scg
+
+.gos
+
+.ish
+
+.ist
+
+.goa
+
+.sg0
+
+.gnl
+
+.pil
+
+.eie
+
+.gbh
+
+.ivd
+
+.svd
+
+.pbc
+
+.drz
+
+.dre
+
+.nil
+
+.anh
+
+.grp
+
+.apl
+
+.gsh
+
+.ics
+
+.scs
+
+.ims
+
+.brc
+0 0
+0 0
+
+.cbl
+
+.bcb
+0
+0 0
+
+.bcl
+
+.hex
+

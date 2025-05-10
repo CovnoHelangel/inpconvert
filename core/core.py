@@ -1,0 +1,319 @@
+"""
+Core of Conversion Function
+"""
+import re
+from pathlib import Path
+
+
+class ZSoilInpFormater:
+    """
+    BaseClass,
+    Convert `.inp` files from other software to ZSoil's `.inp` format.
+
+    The ZSoil used `.inp` file  is converted to the unused `.inp` file.
+
+    Notes
+    -----
+    - `__format` : Leave two spaces before the statement, using to make sure to
+      remove the first space of the statement with the `re.compile.sub` function.
+    - Finally, the function `self.__init__` will start the transformation.
+    - Introduction to the Shape of Finite Element Elements:
+      + B8: 1 2 3 4 5 6 7 8
+      + W6: 1 2 3 1 4 5 6 4
+      + Q5: 1 2 3 4 5 5 5 5
+      + T4: 1 2 3 3 4 4 4 4
+      + Q4: 1 2 3 4
+      + T3: 1 2 3 1
+
+    Parameters
+    ----------
+    result_path : str | Path | None
+        The Path of the output file.
+    input_path : str | Path | None
+        The Path of the input file.
+        When this path is invalid, the path will be `result_path`.
+        This parameter takes effect in order of priority over parameter `input_content`.
+    input_content : str | None
+        The `.inp` file's content, only character input is accepted.
+        This parameter takes effect when parameter `input_path` is invalid.
+    tmpl_path : str | Path | None
+        The Path of the template of the `.inp` file.
+        This parameter takes effect in order of priority over parameter `tmpl_content`.
+    tmpl_content : str | None
+        The template file's content, only character input is accepted.
+
+    Attributes
+    ----------
+    encoding : str
+        Encoding used when reading and writing text files.
+    errors : str
+        Error handling schemes. Default is `replace`.
+    reg_format : re.Pattern[str]
+        Remove unnecessary line breaks and spaces from INP content.
+    ing : str
+        Nodes (X/Y/Z).
+        The flag of "ing" in ZSoil's `.inp` file.
+    i0g : str
+        Elements (Body/Block).
+        The flag of "i0g" in ZSoil's `.inp` file.
+    ibg : str
+        Beams.
+        The flag of "ibg" in ZSoil's `.inp` file.
+    ilg : str
+        Shells (shell one layer).
+        The flag of "ilg" in ZSoil's `.inp` file.
+    __ing_format : str
+        The format string of the information of the nodes.
+    __i0g_format : str
+        The format string of the information of the body/block.
+    __ibg_format : str
+        The format string of the information of the beam.
+    __ilg_format : str
+        The format string of the information of the shells.
+    reg_node : re.Pattern[str]
+        Type: Order | X_Node | Y_Node | Z_Node | layer
+    reg_block : re.Pattern[str]
+        Type: Order | ID | B8/W6/Q4/T3 | Node_Order * 8/6/4/3 (B8/W6/Q4/T3)
+              | int * 3 | Material | ...
+    reg_beam : re.Pattern[str]
+        Type: Order | ID | BEL2 | First_Node | Second_Node
+              | int * 14 | Material | ...
+    reg_shell : re.Pattern[str]
+        Type: Order | ID | SXQ4/SXT3 | Node_Order * 4/3 (SXQ4/SXT3)
+              | int * 3 | Material | ...
+    """
+    encoding: str = "gbk"
+    errors: str = "replace"
+    reg_format = re.compile(r"(\s) +")
+    # element line format
+    ing: str = ".ing"   # Nodes
+    i0g: str = ".i0g"   # Element
+    ibg: str = ".ibg"   # Beam
+    ilg: str = ".ilg"   # Shell
+    __ing_end: str = ".inl"
+    __i0g_end: str = ".ibg"
+    __ibg_end: str = ".ijg"
+    __ilg_end: str = ".ilt"
+    __ing_format = "{order} {coord} {layer}"
+    __i0g_format = "{order} {id} {nodes} 1 {material} 0 0 0 0 0"
+    __ibg_format = ("{order} {id} BEL2 {nodes}\n"
+                    "0 0 0 0 0 0 0\n"
+                    "1 {direct}\n"
+                    "{material} 0 0 0 0 0\n"
+                    "0")
+    __ilg_format = "{order} {id} {nodes} 1 1 1 {material} 0 0 0 0 1 0"
+    # element regex
+    reg_node = re.compile(r"(?P<order>\d+)"
+                          r"(?P<coord>(?: *-?\d\.\d+E[+-]\d{2}){3}) +"
+                          r"(?P<layer>\d+) *(?=\n|$)", re.I)
+    reg_block = re.compile(r"(?P<order>\d+) +"
+                           r"(?P<id>\d+) +(?:B8|W6|Q4|T3)"
+                           r"(?P<nodes>(?:(?: +\d+){1,2}?){3,4})"
+                           r"(?P<material> +\d+){2,4}"
+                           r"(?: +\d+){5} *(?=\n|$)", re.I)
+    reg_beam = re.compile(r"(?P<order>\d+) +"
+                          r"(?P<id>\d+) +BEL2"
+                          r"(?P<nodes>(?: +\d+){2}) *\n.+\n *\d+"
+                          r"(?P<direct>.+)\n *"
+                          r"(?P<material>\d+)", re.I)
+    reg_shell = re.compile(r"(?P<order>\d+) +"
+                           r"(?P<id>\d+) +SX(?:Q4|T3)"
+                           r"(?P<nodes>(?: +\d+){3,4}?)"
+                           r"(?P<material> +\d+){4}"
+                           r"(?: +\d+){6} *(?=\n|$)", re.I)
+    nodes_type_format: dict[int, str] = {
+        3: "T3 {}",
+        4: "Q4 {} 1",
+        6: "W6 {} 1 1",
+        8: "B8 {} 1 1"
+    }
+    shell_type_format: dict[int, str] = {
+        3: "SXT3 {}",
+        4: "SXQ4 {}"
+    }
+
+    def __init__(self,
+                 result_path: str | Path = None,
+                 input_path: str | Path = None,
+                 *,
+                 input_content: str = None,
+                 tmpl_path: str | Path = None,
+                 tmpl_content: str = None):
+        self.result_path = result_path
+        if isinstance(result_path, str | Path):
+            self.result_path = Path(result_path)
+        if not isinstance(input_path, str | Path):
+            input_path = self.result_path
+        self.inp_content = self.__parse_input_content(
+            path=tmpl_path,
+            content=tmpl_content
+        )
+        self.input_content = self.__parse_input_content(
+            path=input_path,
+            content=input_content
+        )
+
+    def __call__(self):
+        """
+        Start elements parse and save.
+        """
+        if self.inp_content and self.input_content:
+            self.__parse_elements()
+        else:
+            print("<Empty [Template & Input-Content]!>")
+
+    def __parse_input_content(self,
+                              path: str | Path = None,
+                              content: str = None) -> str:
+        """
+        Parse inputting content from file's `path` or string parameter.
+
+        Parameters
+        ----------
+        path : str | Path | None
+            The Path of the input file.
+            This parameter takes effect when parameter `content` is invalid.
+        content : str | None
+            The content of the input file, only string input is accepted.
+            This parameter takes effect in order of priority over parameter `path`.
+
+        Returns
+        -------
+        str | None
+            Output content or read files to getting content from `path`.
+        """
+        if path and isinstance(path, str | Path):
+            if (path := Path(path)).is_file():
+                return path.read_text(encoding=self.encoding,
+                                      errors=self.errors)
+        if content and isinstance(content, str):
+            return content
+
+    def __i0g_format_expend(self, *, nodes: str, **kwargs: str) -> str:
+        """
+        Element line format function.
+
+        Parameters
+        ----------
+        nodes : str
+            A string containing the node number, separated by Spaces.
+        kwargs : str
+            Other relevant parameters of the element.
+
+        Returns
+        -------
+        str
+            Element dimensionality formatting line.
+        """
+        element = self.nodes_type_format.get(
+            len(nodes.split()), "NODES <{}>"
+        )
+        return self.__i0g_format.format(
+            nodes=element.format(nodes), **kwargs
+        )
+
+    def __ilg_format_expend(self, *, nodes: str, **kwargs: str) -> str:
+        """
+        Shell's line format function.
+
+        Parameters
+        ----------
+        nodes : str
+            A string containing the node number, separated by Spaces.
+        kwargs : str
+            Other relevant parameters of the element.
+
+        Returns
+        -------
+        str
+            Shell's dimensionality formatting line.
+        """
+        element = self.shell_type_format.get(
+            len(nodes.split()), "SHELL <{}>"
+        )
+        return self.__ilg_format.format(
+            nodes=element.format(nodes), **kwargs
+        )
+
+    def __format_inp(self, keyword: str = None) -> ...:
+        """
+        Matching "format function" according to module name.
+
+        Parameters
+        ----------
+        keyword : str | None
+            Module name, output `None` if no match is found.
+
+        Returns
+        -------
+        ...
+            "format function" by module name.
+        """
+        match keyword:
+            case self.ing:
+                return self.__ing_format.format
+            case self.i0g:
+                return self.__i0g_format_expend
+            case self.ibg:
+                return self.__ibg_format.format
+            case self.ilg:
+                return self.__ilg_format_expend
+
+    def __parse_elements(self):
+        """
+        Content substitution functions.
+        """
+        for keyword, inp_list in self.convert().items():
+            if format_inp := self.__format_inp(keyword=keyword):
+                inp_lines = (format_inp(**line) for line in inp_list)
+                self.inp_content = self.inp_content.replace(
+                    keyword, "\n".join((keyword, *inp_lines))
+                )
+        self.inp_content = self.reg_format.sub(r"\g<1>", self.inp_content)
+        if not isinstance(self.result_path, Path): return
+        if not self.result_path.parent.is_dir(): return
+        self.result_path.parent.mkdir(parents=True, exist_ok=True)
+        self.result_path.write_text(data=self.inp_content,
+                                    encoding=self.encoding,
+                                    errors=self.errors)
+
+    def convert(self) -> dict[str, list[dict[str, str]]]:
+        """
+        Conversion Function
+
+        To convert the format of the `.inp` of other simulation to the format of ZSoil.
+
+        Returns
+        -------
+        dict[str, list[dict[str, str]]]
+            ing: [{"order": order, "nodes": "x_node y_node z_node", "layer": layer}, ...]
+            i0g: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
+            ibg: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
+        """
+        convert_group: dict[str, list[dict[str, str]]] = {
+            self.ing: (ing_group := []),
+            self.i0g: (i0g_group := []),
+            self.ibg: (ibg_group := []),
+            self.ilg: (ilg_group := [])
+        }
+        inp_ing, inp_temp = (self.input_content
+                             .rsplit(self.ing, 1)[-1]
+                             .split(self.__ing_end, 1))
+        inp_i0g, inp_temp = (inp_temp
+                             .rsplit(self.i0g, 1)[-1]
+                             .split(self.__i0g_end, 1))
+        inp_ibg, inp_temp = (inp_temp
+                             .rsplit(self.ibg, 1)[-1]
+                             .split(self.__ibg_end, 1))
+        inp_ilg, inp_temp = (inp_temp
+                             .rsplit(self.ilg, 1)[-1]
+                             .split(self.__ilg_end, 1))
+        for match_ in self.reg_node.finditer(inp_ing):
+            ing_group.append(match_.groupdict())
+        for match_ in self.reg_block.finditer(inp_i0g):
+            i0g_group.append(match_.groupdict())
+        for match_ in self.reg_beam.finditer(inp_ibg):
+            ibg_group.append(match_.groupdict())
+        for match_ in self.reg_shell.finditer(inp_ilg):
+            ilg_group.append(match_.groupdict())
+        return convert_group
