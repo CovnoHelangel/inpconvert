@@ -2,7 +2,7 @@
 Core
 """
 from .core import ZSoilInpFormater
-from .core_plugins import (
+from .plugins import (
     AnsysProject2ZSoil,
     AnsysSC2ZSoil,
     AnsysK2ZSoil,

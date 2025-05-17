@@ -147,8 +147,9 @@ class ContinuumElement(_CommonParameters):
             input_content = input_path.read_text(
                 encoding=self.encoding, errors=self.errors
             )
-        if (not isinstance(input_content, str)
-                or any(path.is_file() for path in result_path.parents)):
+        if not isinstance(input_content, str):
+            return self._message_print("Unknown Input Content")
+        elif any(path.is_file() for path in result_path.parents):
             return self._message_print("Unknown Input Content")
         inp_i0g = (input_content
                    .rsplit(self._i0g, 1)[-1]
@@ -294,10 +295,9 @@ class AutoConverter(ContinuumElement):
             if isinstance(path, str | Path):
                 if (path := Path(path)).is_dir():
                     self.__root_path_set.add(path.absolute())
-        _path = isinstance(save_path, str | Path) and Path(save_path)
-        self.__save_path = _path if _path and _path.is_dir() else Path(".")
+        self.__save_path = self.__get_save_path(root_path=save_path)
         self.__tmpl_path = self.__get_tmpl_path(root_path=tmpl_path)
-        self.inp_normalize = bool(inp_normalize)
+        self.inp_normalize: bool = bool(inp_normalize)
         self.__create_private_parameters()
 
     def __call__(self, *path_args: str | Path):
@@ -427,6 +427,30 @@ class AutoConverter(ContinuumElement):
         sorted_list.sort(key=lambda path: path.stat().st_mtime,
                          reverse=True)
 
+    @staticmethod
+    def __get_save_path(root_path: str | Path = None) -> Path:
+        """
+        Use to obtain the INP saving rootpath
+
+        Parameters
+        ----------
+        root_path : str | Path | None
+            The path that stores the saving `.inp` file.
+            If the value is `None`, use the current path.
+
+        Returns
+        -------
+        Path
+            Returns the `.inp` file saving path.
+        """
+        if isinstance(root_path, str):
+            root_path = Path(root_path)
+        match root_path:
+            case Path() as _path if _path.is_dir():
+                return _path
+            case _:
+                return Path()
+
     def __get_tmpl_path(self, root_path: str | Path = None) -> Path:
         """
         Use to obtain the INP template rootpath when the rootpath
@@ -440,7 +464,7 @@ class AutoConverter(ContinuumElement):
           when they were created, from most recent to earliest.
         - Depending on the number of matching INP Template Files found,
           perform different actions:
-            1. If the number is 0, output the current directory. Note that not
+            1. If the number is 0, output the current path. Note that not
                a file rootpath, which means that the INP Template rootpath does not exist.
             2. If the number is 1, output this rootpath directly.
             3. If the number is greater than 1, the input function will be used
@@ -453,7 +477,7 @@ class AutoConverter(ContinuumElement):
         Parameters
         ----------
         root_path : str | Path | None
-            Directory that stores the template of the `.inp` file.
+            The path that stores the template of the `.inp` file.
             If the value is `None`, use the parent rootpath of this script.
 
         Returns
@@ -461,11 +485,13 @@ class AutoConverter(ContinuumElement):
         Path
             Returns the selected INP template rootpath.
         """
-        match isinstance(root_path, str | Path) and Path(root_path):
-            case Path() as path if path.is_dir():
-                root_path = path
-            case Path() as path if path.is_file():
-                return path
+        if isinstance(root_path, str):
+            root_path = Path(root_path)
+        match root_path:
+            case Path() as _path if _path.is_dir():
+                root_path = _path
+            case Path() as _path if _path.is_file():
+                return _path
             case _:
                 root_path = Path(__file__).parent.parent
         path_list: list[Path] = []
@@ -486,7 +512,7 @@ class AutoConverter(ContinuumElement):
                     return path_list[num - 1]
                 self._message_print("Invalid " + Fore.MAGENTA + "<Input>")
             self._message_print("Using First " + Fore.MAGENTA + "<Path>")
-        return path_list[0] if path_length else Path(".")
+        return path_list[0] if path_length else Path()
 
     def __split_line_print(self):
         """
@@ -660,7 +686,7 @@ class AutoConverter(ContinuumElement):
 
     def __options_command(self):
         """
-        Retrieve all `*.inp` files from the input root directory.
+        Retrieve all `*.inp` files from the input root path.
         The function will provide an option to convert a certain file.
 
         Notes
@@ -679,7 +705,7 @@ class AutoConverter(ContinuumElement):
             5. If the input is "-S", "-CM" and "STD", change the solution mode of
                using `self.Standardization` or not to output the normalized `*.inp`.
             6. If the input is "-T", "-CT" and "TMPL", change the other "Template-Path".
-               Search for other "Templates" from the parent directory of `self.__tmpl_path`.
+               Search for other "Templates" from the parent path of `self.__tmpl_path`.
                If there is only one "Template", use it and `input` will not be activated.
             7. When the input value is "-CMD", it will run the setting command.
             8. If the input is other, it will enter the next loop and print error log.
