@@ -3,20 +3,21 @@ Core of Conversion Function
 """
 import re
 from pathlib import Path
+from typing import Callable
 
 
 class ZSoilInpFormater:
     """
     BaseClass,
-    Convert `.inp` files from other software to ZSoil's `.inp` format.
+    Convert ``.inp`` files from other software to ZSoil's ``.inp`` format.
 
-    The ZSoil used `.inp` file  is converted to the unused `.inp` file.
+    The ZSoil used ``.inp`` file  is converted to the unused ``.inp`` file.
 
     Notes
     -----
-    - `__format` : Leave two spaces before the statement, using to make sure to
-      remove the first space of the statement with the `re.compile.sub` function.
-    - Finally, the function `self.__init__` will start the transformation.
+    - ``__format`` : Leave two spaces before the statement, using to make sure to
+      remove the first space of the statement with the ``re.compile.sub`` function.
+    - Finally, the function ``self.__init__`` will start the transformation.
     - Introduction to the Shape of Finite Element Elements:
       + B8: 1 2 3 4 5 6 7 8
       + W6: 1 2 3 1 4 5 6 4
@@ -31,14 +32,14 @@ class ZSoilInpFormater:
         The Path of the output file.
     input_path : str | Path | None
         The Path of the input file.
-        When this path is invalid, the path will be `result_path`.
-        This parameter takes effect in order of priority over parameter `input_content`.
+        When this path is invalid, the path will be ``result_path``.
+        This parameter takes effect in order of priority over parameter ``input_content``.
     input_content : str | None
-        The `.inp` file's content, only character input is accepted.
-        This parameter takes effect when parameter `input_path` is invalid.
+        The ``.inp`` file's content, only character input is accepted.
+        This parameter takes effect when parameter ``input_path`` is invalid.
     tmpl_path : str | Path | None
-        The Path of the template of the `.inp` file.
-        This parameter takes effect in order of priority over parameter `tmpl_content`.
+        The Path of the template of the ``.inp`` file.
+        This parameter takes effect in order of priority over parameter ``tmpl_content``.
     tmpl_content : str | None
         The template file's content, only character input is accepted.
 
@@ -47,21 +48,21 @@ class ZSoilInpFormater:
     encoding : str
         Encoding used when reading and writing text files.
     errors : str
-        Error handling schemes. Default is `replace`.
+        Error handling schemes. Default is ``replace``.
     reg_format : re.Pattern[str]
         Remove unnecessary line breaks and spaces from INP content.
     ing : str
         Nodes (X/Y/Z).
-        The flag of "ing" in ZSoil's `.inp` file.
+        The flag of "ing" in ZSoil's ``.inp`` file.
     i0g : str
         Elements (Body/Block).
-        The flag of "i0g" in ZSoil's `.inp` file.
+        The flag of "i0g" in ZSoil's ``.inp`` file.
     ibg : str
         Beams.
-        The flag of "ibg" in ZSoil's `.inp` file.
+        The flag of "ibg" in ZSoil's ``.inp`` file.
     ilg : str
         Shells (shell one layer).
-        The flag of "ilg" in ZSoil's `.inp` file.
+        The flag of "ilg" in ZSoil's ``.inp`` file.
     __ing_format : str
         The format string of the information of the nodes.
     __i0g_format : str
@@ -166,21 +167,21 @@ class ZSoilInpFormater:
                               path: str | Path = None,
                               content: str = None) -> str:
         """
-        Parse inputting content from file's `path` or string parameter.
+        Parse inputting content from file's ``path`` or string parameter.
 
         Parameters
         ----------
         path : str | Path | None
             The Path of the input file.
-            This parameter takes effect when parameter `content` is invalid.
+            This parameter takes effect when parameter ``content`` is invalid.
         content : str | None
             The content of the input file, only string input is accepted.
-            This parameter takes effect in order of priority over parameter `path`.
+            This parameter takes effect in order of priority over parameter ``path``.
 
         Returns
         -------
         str | None
-            Output content or read files to getting content from `path`.
+            Output content or read files to getting content from ``path``.
         """
         if path and isinstance(path, str | Path):
             if (path := Path(path)).is_file():
@@ -197,7 +198,7 @@ class ZSoilInpFormater:
         ----------
         nodes : str
             A string containing the node number, separated by Spaces.
-        kwargs : str
+        kwargs : dict[str, str]
             Other relevant parameters of the element.
 
         Returns
@@ -220,7 +221,7 @@ class ZSoilInpFormater:
         ----------
         nodes : str
             A string containing the node number, separated by Spaces.
-        kwargs : str
+        kwargs : dict[str, str]
             Other relevant parameters of the element.
 
         Returns
@@ -235,18 +236,20 @@ class ZSoilInpFormater:
             nodes=element.format(nodes), **kwargs
         )
 
-    def __format_inp(self, keyword: str = None) -> ...:
+    def __format_inp(self, keyword: str = None) -> (
+            Callable[..., str] | None
+    ):
         """
         Matching "format function" according to module name.
 
         Parameters
         ----------
         keyword : str | None
-            Module name, output `None` if no match is found.
+            Module name, output ``None`` if no match is found.
 
         Returns
         -------
-        ...
+        Callable[..., str] | None
             "format function" by module name.
         """
         match keyword:
@@ -281,7 +284,7 @@ class ZSoilInpFormater:
         """
         Conversion Function
 
-        To convert the format of the `.inp` of other simulation to the format of ZSoil.
+        To convert the format of the ``.inp`` of other simulation to the format of ZSoil.
 
         Returns
         -------

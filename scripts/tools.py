@@ -17,11 +17,11 @@ class _CommonParameters:
     encoding : str
         Encoding used when reading and writing text files.
     errors : str
-        Error handling schemes. Default is `replace`.
+        Error handling schemes. Default is ``replace``.
     _i0g : str
-        The flag of "i0g" in ZSoil's `.inp` file.
+        The flag of "i0g" in ZSoil's ``.inp`` file.
     _ibg : str
-        The flag of "ibg" in ZSoil's `.inp` file.
+        The flag of "ibg" in ZSoil's ``.inp`` file.
     """
     _core = ZSoilInpFormater
     encoding: str = _core.encoding
@@ -37,10 +37,10 @@ class ContinuumElement(_CommonParameters):
     ----------
 
     Class function:
-        - ReDimension: Convert inp files between `3D` and `2D`
+        - ReDimension: Convert inp files between ``3D`` and ``2D``
           using the conversion method.
         - Standardization: Convert all Finite Element statements
-          in the input `inp` file into standard statements.
+          in the input ``inp`` file into standard statements.
 
     Attributes
     ----------
@@ -48,10 +48,10 @@ class ContinuumElement(_CommonParameters):
         Split the line into params dict. Regex for Standardization.
     _shape_mod : dict[int, dict[int, str]]
         Used to determine the type of element shape
-        The structure is: `dict[dimension, dict[node count, shape type]]`
+        The structure is: ``dict[dimension, dict[node count, shape type]]``
     _setting_count : dict[int, int]
         Used to determine the count of setting.
-        The structure is: `dict[node count, setting count]`
+        The structure is: ``dict[node count, setting count]``
     """
     _notice_format = (Style.BRIGHT
                       + Fore.WHITE + "=> "
@@ -95,10 +95,10 @@ class ContinuumElement(_CommonParameters):
     @classmethod
     def re_dimension(cls):
         """
-        Convert ZSoil's `.inp` files from 3D to 2D ".inp" format.
+        Convert ZSoil's ``.inp`` files from 3D to 2D ".inp" format.
 
-        After calling, class `ZSoilInpFormat` will be converted
-        by mode between `2D(Q4)` and `2D/3D(Q4/B8)`.
+        After calling, class ``ZSoilInpFormat`` will be converted
+        by mode between ``2D(Q4)`` and ``2D/3D(Q4/B8)``.
 
         Examples
         --------
@@ -127,11 +127,11 @@ class ContinuumElement(_CommonParameters):
             The Path of the output file.
         input_path : str | Path | None
             The Path of the input file.
-            When this path is invalid, the path will be `result_path`.
-            This parameter takes effect in order of priority over parameter `input_content`.
+            When this path is invalid, the path will be ``result_path``.
+            This parameter takes effect in order of priority over parameter ``input_content``.
         input_content : str | None
-            The `.inp` file's content, only character input is accepted.
-            This parameter takes effect when parameter `input_path` is invalid.
+            The ``.inp`` file's content, only character input is accepted.
+            This parameter takes effect when parameter ``input_path`` is invalid.
         """
         if isinstance(result_path, str | Path):
             result_path = Path(result_path)
@@ -190,7 +190,7 @@ class ContinuumElement(_CommonParameters):
         Returns
         -------
         __element_convert : str | None
-            Output the normalized `i0g` statement.
+            Output the normalized ``i0g`` statement.
         """
         nodes_set = sorted(set(nodes), key=nodes.index)
         node_count, set_count = map(len, (nodes, nodes_set))
@@ -207,13 +207,13 @@ class AutoConverter(ContinuumElement):
     Parameters
     ----------
     root_path : str | Path | None
-        Root path for storing `*.inp` files.
+        Root path for storing ``*.inp`` files.
     save_path : str | Path | None
         The root Path of the output file.
         If the parameter is empty, use the Path of Current folder.
     tmpl_path : str | Path | None
-        The path to the template of the `.inp` file or the folder where it is stored.
-        If it is `None`, use the parent path of this script as a folder path pass in.
+        The path to the template of the ``.inp`` file or the folder where it is stored.
+        If it is ``None``, use the parent path of this script as a folder path pass in.
     inp_normalize: bool | None
         When True, enable the standardization function of element nodes.
 
@@ -228,7 +228,7 @@ class AutoConverter(ContinuumElement):
     tmpl_format : str
         The string of format template files path pattern.
     __root_path_set : set[Path]
-        A set of root path for storing `*.inp` files.
+        A set of root path for storing ``*.inp`` files.
     __table_format : str
         Format for rows that make up a table.
     __options_format : str
@@ -236,7 +236,7 @@ class AutoConverter(ContinuumElement):
     __setting_dict : dict[str, str]
         Dictionary composed of options for settings.
     __setting_options : str
-        String composed of options for settings by `self.__setting_dict`.
+        String composed of options for settings by ``self.__setting_dict``.
     __history_path_list : list[Path]
         The path of the found file.
     __activate_path_list : list[Path]
@@ -307,8 +307,8 @@ class AutoConverter(ContinuumElement):
         Parameters
         ----------
         path_args : str | Path | None
-            If it is empty, use self `self.__options_command`; If `type` is `list`,
-            then pass all the params to `self.MatchSuffix`. Default `None`.
+            If it is empty, use self ``self.__options_command``; If ``type`` is ``list``,
+            then pass all the params to ``self.MatchSuffix``. Default ``None``.
         """
         if path_args:
             print(Style.BRIGHT
@@ -389,7 +389,7 @@ class AutoConverter(ContinuumElement):
         str
             String of table.
         """
-        groups: list[tuple[str]] = list(zip(type_list, info_list))
+        groups: list[tuple[str, str]] = list(zip(type_list, info_list))
         group_count: int = len(groups)
         if not group_count:
             return Fore.RED + "Empty Option >>> " + Fore.RESET
@@ -435,13 +435,13 @@ class AutoConverter(ContinuumElement):
         Parameters
         ----------
         root_path : str | Path | None
-            The path that stores the saving `.inp` file.
-            If the value is `None`, use the current path.
+            The path that stores the saving ``.inp`` file.
+            If the value is ``None``, use the current path.
 
         Returns
         -------
         Path
-            Returns the `.inp` file saving path.
+            Returns the ``.inp`` file saving path.
         """
         if isinstance(root_path, str):
             root_path = Path(root_path)
@@ -459,7 +459,7 @@ class AutoConverter(ContinuumElement):
         Notes
         -----
         - INP Template File search range All paths whose names match
-          `self.tmpl_format` in the rootpath of parameter `root_path`.
+          ``self.tmpl_format`` in the rootpath of parameter ``root_path``.
         - All searched INP Template Files will be sorted according to
           when they were created, from most recent to earliest.
         - Depending on the number of matching INP Template Files found,
@@ -477,8 +477,8 @@ class AutoConverter(ContinuumElement):
         Parameters
         ----------
         root_path : str | Path | None
-            The path that stores the template of the `.inp` file.
-            If the value is `None`, use the parent rootpath of this script.
+            The path that stores the template of the ``.inp`` file.
+            If the value is ``None``, use the parent rootpath of this script.
 
         Returns
         -------
@@ -527,12 +527,12 @@ class AutoConverter(ContinuumElement):
         The matching method is: "mesh file suffix" | "FEM name" | "alias".
         Conversion classes corresponding to each suffix type:
 
-        - "./*.zsoil.inp"       |  "./*.zs.inp"    => `ZSoilInpFormat`
-        - "./*.mechdat.inp"     |  "./*.proj.inp"  => `AnsysProject2ZSoil`
-        - "./*.scdoc.inp"       |  "./*.scdm.inp"  => `AnsysSC2ZSoil`
-        - "./*.ls-dyna.inp"     |  "./*.ls.inp"    => `AnsysK2ZSoil`
-        - "./*.abaqus.inp"      |  "./*.abq.inp"   => `Abaqus2ZSoil`
-        - "./*.abaqus-cae.inp"  |  "./*.cae.inp"   => `AbaqusCAE2ZSoil`
+        - "./*.zsoil.inp"       |  "./*.zs.inp"    => ``ZSoilInpFormat``
+        - "./*.mechdat.inp"     |  "./*.proj.inp"  => ``AnsysProject2ZSoil``
+        - "./*.scdoc.inp"       |  "./*.scdm.inp"  => ``AnsysSC2ZSoil``
+        - "./*.ls-dyna.inp"     |  "./*.ls.inp"    => ``AnsysK2ZSoil``
+        - "./*.abaqus.inp"      |  "./*.abq.inp"   => ``Abaqus2ZSoil``
+        - "./*.abaqus-cae.inp"  |  "./*.cae.inp"   => ``AbaqusCAE2ZSoil``
 
         Parameters
         ----------
@@ -597,9 +597,9 @@ class AutoConverter(ContinuumElement):
 
         Notes
         -----
-        - The updated list will be passed into the `self.path_list`.
+        - The updated list will be passed into the ``self.path_list``.
         - Automatically delete non-existent directories from
-          the `self.group_path` and add history to the is.
+          the ``self.group_path`` and add history to the is.
         """
         for path in self.__history_path_list:
             if not path.is_file():
@@ -686,7 +686,7 @@ class AutoConverter(ContinuumElement):
 
     def __options_command(self):
         """
-        Retrieve all `*.inp` files from the input root path.
+        Retrieve all ``*.inp`` files from the input root path.
         The function will provide an option to convert a certain file.
 
         Notes
@@ -701,16 +701,16 @@ class AutoConverter(ContinuumElement):
                + "refresh" means only add new files;
                + "reset" means add all files.
             4. If the input is "-D", "-CD" and "COV", change the solution mode of
-               class `ZSoilInpFormat` between `2D(Q4)` and `2D/3D(Q4/B8)` for `*.inp`.
+               class ``ZSoilInpFormat`` between ``2D(Q4)`` and ``2D/3D(Q4/B8)`` for ``*.inp``.
             5. If the input is "-S", "-CM" and "STD", change the solution mode of
-               using `self.Standardization` or not to output the normalized `*.inp`.
+               using ``self.Standardization`` or not to output the normalized ``*.inp``.
             6. If the input is "-T", "-CT" and "TMPL", change the other "Template-Path".
-               Search for other "Templates" from the parent path of `self.__tmpl_path`.
-               If there is only one "Template", use it and `input` will not be activated.
+               Search for other "Templates" from the parent path of ``self.__tmpl_path``.
+               If there is only one "Template", use it and ``input`` will not be activated.
             7. When the input value is "-CMD", it will run the setting command.
             8. If the input is other, it will enter the next loop and print error log.
         - When the input value is an integer greater than 0, calculate based on
-          the smallest of the input value and the number of `*.inp` files.
+          the smallest of the input value and the number of ``*.inp`` files.
           If the input value is greater than the number of files, it will enter the next loop.
         - Every time the inp file is successfully converted, this value will be
           removed from the sequence and entered into the next loop.
