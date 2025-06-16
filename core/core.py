@@ -140,25 +140,67 @@ class ZSoilInpFormater:
                  input_content: str = None,
                  tmpl_path: str | Path = None,
                  tmpl_content: str = None):
-        self.result_path = result_path
-        if isinstance(result_path, str | Path):
-            self.result_path = Path(result_path)
-        if not isinstance(input_path, str | Path):
-            input_path = self.result_path
-        self.inp_content = self.__parse_input_content(
+        self._result_path: Path = (
+            Path(result_path)
+            if isinstance(result_path, str | Path)
+            else None
+        )
+        _input_path: Path = (
+            Path(input_path)
+            if isinstance(input_path, str | Path)
+            else self._result_path
+        )
+        self._input_content = self.__parse_input_content(
+            path=_input_path,
+            content=input_content
+        )
+        self._inp_content = self.__parse_input_content(
             path=tmpl_path,
             content=tmpl_content
         )
-        self.input_content = self.__parse_input_content(
-            path=input_path,
-            content=input_content
-        )
+
+    @property
+    def input_content(self) -> str:
+        """
+        Get the input content of ``INP``
+
+        Returns
+        -------
+        str | None
+            The input content of ``INP``.
+        """
+        return self._input_content
+
+    @property
+    def inp_content(self) -> str:
+        """
+        Get the converted content of ``INP``
+
+        Returns
+        -------
+        str | None
+            The converted content of ``INP``.
+        """
+        return self._inp_content
+
+    def write(self):
+        """
+        Write the ``INP`` content to the result path
+        """
+        if not isinstance(self._result_path, Path):
+            return print("<Error-Type [Output-Path]!>")
+        if not self._result_path.parent.is_dir():
+            return print("<Error-Exist [Output-Path]!>")
+        self._result_path.parent.mkdir(parents=True, exist_ok=True)
+        self._result_path.write_text(data=self._inp_content,
+                                     encoding=self.encoding,
+                                     errors=self.errors)
 
     def __call__(self):
         """
         Start elements parse and save.
         """
-        if self.inp_content and self.input_content:
+        if self._inp_content and self._input_content:
             self.__parse_elements()
         else:
             print("<Empty [Template & Input-Content]!>")
@@ -183,11 +225,12 @@ class ZSoilInpFormater:
         str | None
             Output content or read files to getting content from ``path``.
         """
-        if path and isinstance(path, str | Path):
-            if (path := Path(path)).is_file():
-                return path.read_text(encoding=self.encoding,
-                                      errors=self.errors)
-        if content and isinstance(content, str):
+        if isinstance(path, str | Path):
+            if (_path := Path(path)).is_file():
+                return _path.read_text(
+                    encoding=self.encoding, errors=self.errors
+                )
+        if isinstance(content, str):
             return content
 
     def __i0g_format_expend(self, *, nodes: str, **kwargs: str) -> str:
@@ -269,16 +312,11 @@ class ZSoilInpFormater:
         for keyword, inp_list in self.convert().items():
             if format_inp := self.__format_inp(keyword=keyword):
                 inp_lines = (format_inp(**line) for line in inp_list)
-                self.inp_content = self.inp_content.replace(
+                self._inp_content = self._inp_content.replace(
                     keyword, "\n".join((keyword, *inp_lines))
                 )
-        self.inp_content = self.reg_format.sub(r"\g<1>", self.inp_content)
-        if not isinstance(self.result_path, Path): return
-        if not self.result_path.parent.is_dir(): return
-        self.result_path.parent.mkdir(parents=True, exist_ok=True)
-        self.result_path.write_text(data=self.inp_content,
-                                    encoding=self.encoding,
-                                    errors=self.errors)
+        self._inp_content = self.reg_format.sub(r"\g<1>", self._inp_content)
+        self.write()
 
     def convert(self) -> dict[str, list[dict[str, str]]]:
         """
@@ -299,7 +337,7 @@ class ZSoilInpFormater:
             self.ibg: (ibg_group := []),
             self.ilg: (ilg_group := [])
         }
-        inp_ing, inp_temp = (self.input_content
+        inp_ing, inp_temp = (self._input_content
                              .rsplit(self.ing, 1)[-1]
                              .split(self.__ing_end, 1))
         inp_i0g, inp_temp = (inp_temp

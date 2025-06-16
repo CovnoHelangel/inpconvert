@@ -5,6 +5,7 @@ import re
 import time
 from pathlib import Path
 from ..core import *
+from ..templates import TMPL_PATH
 from ..utils.colors import Fore, Style
 
 
@@ -133,18 +134,22 @@ class ContinuumElement(_CommonParameters):
             The ``.inp`` file's content, only character input is accepted.
             This parameter takes effect when parameter ``input_path`` is invalid.
         """
-        if isinstance(result_path, str | Path):
+        if isinstance(result_path, str):
             result_path = Path(result_path)
-        if not isinstance(result_path, Path) or result_path.is_dir():
+        if not isinstance(result_path, Path):
+            return self._message_print(
+                "Error Type Of <INP> File Output Path!"
+            )
+        if result_path.is_dir():
             return self._message_print(
                 "Unrecognized <INP> File Output Path!"
             )
         if isinstance(input_path, str | Path):
-            input_path = Path(input_path)
+            _input_path = Path(input_path)
         else:
-            input_path = result_path
-        if not input_content and input_path.is_file():
-            input_content = input_path.read_text(
+            _input_path = result_path
+        if not input_content and _input_path.is_file():
+            input_content = _input_path.read_text(
                 encoding=self.encoding, errors=self.errors
             )
         if not isinstance(input_content, str):
@@ -206,9 +211,9 @@ class AutoConverter(ContinuumElement):
 
     Parameters
     ----------
+    data_path : tuple[str | Path | None, ...]
+        Data-path for storing ``*.inp`` files.
     root_path : str | Path | None
-        Root path for storing ``*.inp`` files.
-    save_path : str | Path | None
         The root Path of the output file.
         If the parameter is empty, use the Path of Current folder.
     tmpl_path : str | Path | None
@@ -227,8 +232,8 @@ class AutoConverter(ContinuumElement):
         The string of format INP files path pattern.
     tmpl_format : str
         The string of format template files path pattern.
-    __root_path_set : set[Path]
-        A set of root path for storing ``*.inp`` files.
+    __data_path_list : set[Path]
+        A set of data-path for storing ``*.inp`` files.
     __table_format : str
         Format for rows that make up a table.
     __options_format : str
@@ -246,7 +251,7 @@ class AutoConverter(ContinuumElement):
     --------
     >>> # Only INP files of the "mechdat" are obtained
     >>> api = AutoConverter("Folder1", "Folder2",
-    ...                   save_path="Desktop")
+    ...                   root_path="Desktop")
     >>> api.inp_format = "*.mechdat.inp"
     >>> api()
     """
@@ -254,6 +259,7 @@ class AutoConverter(ContinuumElement):
     time_format: str = "Time[%Y-%m-%d](%H,%M,%S)"
     inp_format: str = "*.inp"
     tmpl_format: str = "*tmpl*.zsoil.inp"
+    filename_format: str = "{name}@{flag}.zsoil.inp"
     reg_delete_escape = re.compile(r"\x1b\[[;\d]+m")
     __title_format = (Style.BRIGHT
                       + Fore.RED + "\n<{title}> Script Running ..."
@@ -286,16 +292,12 @@ class AutoConverter(ContinuumElement):
     }
 
     def __init__(self,
-                 *root_path: str | Path,
-                 save_path: str | Path = None,
+                 *data_path: str | Path,
+                 root_path: str | Path = None,
                  tmpl_path: str | Path = None,
                  inp_normalize: bool = None):
-        self.__root_path_set: set[Path] = set()
-        for path in root_path:
-            if isinstance(path, str | Path):
-                if (path := Path(path)).is_dir():
-                    self.__root_path_set.add(path.absolute())
-        self.__save_path = self.__get_save_path(root_path=save_path)
+        self.__data_path_list = self.__get_data_path(*data_path)
+        self.__root_path = self.__get_root_path(root_path=root_path)
         self.__tmpl_path = self.__get_tmpl_path(root_path=tmpl_path)
         self.inp_normalize: bool = bool(inp_normalize)
         self.__create_private_parameters()
@@ -342,7 +344,7 @@ class AutoConverter(ContinuumElement):
                 type_list=list(self.__setting_dict.keys()),
                 info_list=list(self.__setting_dict.values())
         )
-        if self.__root_path_set:
+        if self.__data_path_list:
             self.__update_path()
 
     def __create_table_log(self,
@@ -428,7 +430,36 @@ class AutoConverter(ContinuumElement):
                          reverse=True)
 
     @staticmethod
-    def __get_save_path(root_path: str | Path = None) -> Path:
+    def __get_data_path(*data_path: str | Path) -> list[Path]:
+        """
+        Use to obtain the data-path for storing ``*.inp`` files.
+
+        Parameters
+        ----------
+        data_path : tuple[str | Path | None]
+            Root path for storing ``*.inp`` files.
+
+        Returns
+        -------
+        list[Path]
+            The list of data-path for storing ``*.inp`` files.
+        """
+        _data_path_set: set[Path] = set()
+        for path in data_path:
+            if isinstance(path, str):
+                path = Path(path)
+            if isinstance(path, Path):
+                if path.is_dir():
+                    _path = path
+                elif path.is_file():
+                    _path = path.parent
+                else:
+                    continue
+                _data_path_set.add(_path.absolute())
+        return list(_data_path_set)
+
+    @staticmethod
+    def __get_root_path(root_path: str | Path = None) -> Path:
         """
         Use to obtain the INP saving rootpath
 
@@ -448,6 +479,8 @@ class AutoConverter(ContinuumElement):
         match root_path:
             case Path() as _path if _path.is_dir():
                 return _path
+            case Path() as _path if _path.is_file():
+                return _path.absolute().parent
             case _:
                 return Path()
 
@@ -489,36 +522,38 @@ class AutoConverter(ContinuumElement):
             root_path = Path(root_path)
         match root_path:
             case Path() as _path if _path.is_dir():
-                root_path = _path
+                _root_path = _path
             case Path() as _path if _path.is_file():
                 return _path
             case _:
-                root_path = Path(__file__).parent.parent
+                _root_path = TMPL_PATH
         path_list: list[Path] = []
-        for path in root_path.rglob(self.tmpl_format):
+        for path in _root_path.rglob(self.tmpl_format):
             if path.is_file():
                 path_list.append(path)
-        if (path_length := len(path_list)) > 1:
+        if (path_list_length := len(path_list)) > 1:
             self.__sort_by_make_time(sorted_list=path_list)
             options = self.__create_table_log(
                 command="TEMPLATE",
-                type_list=["TEMPLATE"] * path_length,
+                type_list=["TEMPLATE"] * path_list_length,
                 info_list=[path.name for path in path_list]
             )
             print(self.__title_format.format(title="TEMPLATE-SELECT"))
             while input_num := input(options).strip():
                 num = int(input_num) if input_num.isdigit() else 0
-                if 0 < num <= path_length:
+                if 0 < num <= path_list_length:
                     return path_list[num - 1]
                 self._message_print("Invalid " + Fore.MAGENTA + "<Input>")
             self._message_print("Using First " + Fore.MAGENTA + "<Path>")
-        return path_list[0] if path_length else Path()
+        return path_list[0] if path_list_length else Path()
 
     def __split_line_print(self):
         """
         Print split line
         """
-        print(Style.BRIGHT + Fore.GREEN + self.split_line + Style.RESET_ALL)
+        print(Style.BRIGHT
+              + Fore.GREEN + self.split_line
+              + Style.RESET_ALL)
 
     def match_suffix(self, input_path: str | Path = None):
         """
@@ -539,17 +574,25 @@ class AutoConverter(ContinuumElement):
         input_path : str | Path | None
             The Path of the input file.
         """
-        if not isinstance(input_path, str | Path): return
-        if not (input_path := Path(input_path)).is_file():
+        if isinstance(input_path, str):
+            input_path = Path(input_path)
+        if not isinstance(input_path, Path):
+            return self._message_print(
+                "Unrecognized Input Path Type!"
+            )
+        if not input_path.is_file():
             self._message_print("INP File Not Exist!")
             return print(Style.BRIGHT
                          + Fore.RED + "Path: "
                          + Fore.MAGENTA + f"<{input_path}>"
                          + Style.RESET_ALL)
         time_start = time.time()
-        time_tag = time.strftime(self.time_format, time.localtime())
-        result_path = self.__save_path / f"{input_path.stem}@{time_tag}.zsoil.inp"
-        kwargs: dict[str, str | Path] = {
+        filename = self.filename_format.format(
+            name=input_path.stem,
+            flag=time.strftime(self.time_format, time.localtime())
+        )
+        result_path = self.__root_path / filename
+        _kwargs: dict[str, str | Path] = {
             "result_path": result_path,
             "input_path": input_path,
             "tmpl_path": self.__tmpl_path
@@ -559,17 +602,17 @@ class AutoConverter(ContinuumElement):
                 if self.inp_normalize:
                     result_path.write_bytes(input_path.read_bytes())
                 else:
-                    ZSoilInpFormater(**kwargs)()
+                    ZSoilInpFormater(**_kwargs)()
             case _, "mechdat" | "proj" | "prj", "inp" | "dat":
-                AnsysProject2ZSoil(**kwargs)()
+                AnsysProject2ZSoil(**_kwargs)()
             case _, "scdoc" | "scdm" | "sc", "inp":
-                AnsysSC2ZSoil(**kwargs)()
+                AnsysSC2ZSoil(**_kwargs)()
             case _, "ls-dyna" | "ls" | "k", "inp" | "k":
-                AnsysK2ZSoil(**kwargs)()
+                AnsysK2ZSoil(**_kwargs)()
             case _, "abaqus" | "abq" | "aq", "inp":
-                Abaqus2ZSoil(**kwargs)()
+                Abaqus2ZSoil(**_kwargs)()
             case _, "abaqus-cae" | "abq-cae" | "cae", "inp":
-                AbaqusCAE2ZSoil(**kwargs)()
+                AbaqusCAE2ZSoil(**_kwargs)()
             case _, _class, "inp" | "dat":
                 self._message_print("Unrecognized INP Class!")
                 return print(Style.BRIGHT
@@ -586,7 +629,7 @@ class AutoConverter(ContinuumElement):
             self.standardization(result_path=result_path)
         print(Style.BRIGHT
               + Fore.GREEN + "Consumes Times: "
-              + Fore.RED + f"{round(time.time() - time_start, 2)}"
+              + Fore.RED + f"{time.time() - time_start:.2f}"
               + Fore.GREEN + " s\nINP FileName: "
               + Fore.MAGENTA + f"<{input_path}>"
               + Style.RESET_ALL)
@@ -605,7 +648,7 @@ class AutoConverter(ContinuumElement):
             if not path.is_file():
                 self.__history_path_list.remove(path)
         add_path_list: list[Path] = []
-        for root_path in self.__root_path_set:
+        for root_path in self.__data_path_list:
             for path in root_path.glob(self.inp_format):
                 if path in self.__history_path_list: continue
                 elif path.is_file():
@@ -617,7 +660,7 @@ class AutoConverter(ContinuumElement):
         )
         self.__history_path_list += add_path_list
 
-    def __setting_command(self, *commands: str | int):
+    def __options_setting_command(self, *commands: str | int):
         """
         About Setting
 
@@ -686,7 +729,7 @@ class AutoConverter(ContinuumElement):
 
     def __options_command(self):
         """
-        Retrieve all ``*.inp`` files from the input root path.
+        Retrieve all ``*.inp`` files from the input data-path.
         The function will provide an option to convert a certain file.
 
         Notes
@@ -724,7 +767,7 @@ class AutoConverter(ContinuumElement):
                      + Fore.RED + " Files List Has Traversed!]\n"
                      + Fore.YELLOW + "Restart? (Y/N)>>> "
                      + Style.RESET_ALL).strip().upper() != "Y": return
-            self.__setting_command("-RESET")
+            self.__options_setting_command("-RESET")
             self.__split_line_print()
         print(self.__title_format.format(title="INP-Convert"))
         if self.__activate_path_list:
@@ -744,7 +787,7 @@ class AutoConverter(ContinuumElement):
                 match int(command) if command.isdigit() else command.upper():
                     case 0 | "-Q" | "QUIT" | "EXIT": return
                     case str() as inputs if inputs.startswith("-"):
-                        self.__setting_command(
+                        self.__options_setting_command(
                             None if inputs == "-CMD" else inputs
                         )
                     case int() as input_num if input_num <= path_count:

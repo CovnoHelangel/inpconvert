@@ -35,15 +35,15 @@ class AnsysProject2ZSoil(ZSoilInpFormater):
             self.i0g: (i0g_group := []),
             self.ibg: (ibg_group := [])
         }
-        for match_ in self.reg_node.finditer(self.input_content):
+        for match_ in self.reg_node.finditer(self._input_content):
             ing_group.append(match_.groupdict() | {"layer": "0"})
         for order, match_ in enumerate(
-                self.reg_block.finditer(self.input_content), start=1
+                self.reg_block.finditer(self._input_content), start=1
         ):
             i0g_group.append(match_.groupdict() | {"order": order})
         nodes_group = {nodes["order"]: nodes["coord"] for nodes in ing_group}
         for order, match_ in enumerate(
-                self.reg_beam.finditer(self.input_content), start=1
+                self.reg_beam.finditer(self._input_content), start=1
         ):
             groups: dict[str, str] = match_.groupdict()
             ibg_group.append(groups | {
@@ -92,7 +92,7 @@ class AnsysK2ZSoil(AnsysProject2ZSoil):
             self.ing: (ing_group := []),
             self.i0g: (i0g_group := [])
         }
-        for match_ in self.reg_node.finditer(self.input_content):
+        for match_ in self.reg_node.finditer(self._input_content):
             groups: dict[str, str] = match_.groupdict()
             coord_group = (str(node * self.unit_scale)
                            for node in map(float, groups["coord"].split()))
@@ -102,7 +102,7 @@ class AnsysK2ZSoil(AnsysProject2ZSoil):
                 "layer": "0"
             })
         for order, match_ in enumerate(
-                self.reg_block.finditer(self.input_content), start=1
+                self.reg_block.finditer(self._input_content), start=1
         ):
             i0g_group.append(match_.groupdict() | {"order": order})
         return convert_group
@@ -141,7 +141,7 @@ class Abaqus2ZSoil(ZSoilInpFormater):
             self.i0g: (i0g_group := [])
         }
         material_dict, element_order = {}, 0
-        for match_ in self.reg_node.finditer(self.input_content):
+        for match_ in self.reg_node.finditer(self._input_content):
             groups = match_.groupdict()
             if coords := groups["coords"]:
                 for order, *coord in self._long_segment(coords):
@@ -180,7 +180,7 @@ class AbaqusCAE2ZSoil(Abaqus2ZSoil):
             self.i0g: (i0g_group := [])
         }
         material_dict, element_order, order_list = {}, 0, [None]
-        for match_ in self.reg_block.finditer(self.input_content):
+        for match_ in self.reg_block.finditer(self._input_content):
             groups = match_.groupdict()
             elset = groups["elset"]
             if elset not in material_dict:
@@ -189,7 +189,7 @@ class AbaqusCAE2ZSoil(Abaqus2ZSoil):
             start, end = map(int, map(groups.get, ("start", "end")))
             material_dict |= {str(id_): order
                               for id_ in map(str, range(start, end + 1))}
-        for match_ in self.reg_node.finditer(self.input_content):
+        for match_ in self.reg_node.finditer(self._input_content):
             groups = match_.groupdict()
             if coords := groups["coords"]:
                 for order, *coord in self._long_segment(coords):
