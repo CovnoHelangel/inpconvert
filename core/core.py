@@ -187,7 +187,7 @@ class ZSoilInpFormater:
         """
         Write the ``INP`` content to the result path
         """
-        if not isinstance(self._result_path, Path):
+        if self._result_path is None:
             return print("<Error-Type [Output-Path]!>")
         if not self._result_path.parent.is_dir():
             return print("<Error-Exist [Output-Path]!>")

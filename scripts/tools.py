@@ -104,9 +104,9 @@ class ContinuumElement(_CommonParameters):
         Examples
         --------
         >>> ContinuumElement.re_dimension()
-        ... "ONLY 2D Mesh Convert"
+        "ONLY 2D Mesh Convert"
         >>> ContinuumElement.Dimension
-        ... "ONLY 2D Mesh Convert"
+        "ONLY 2D Mesh Convert"
         """
         cls.reg_2D_block, cls._core.reg_block = cls._core.reg_block, cls.reg_2D_block
         cls.Dimension, cls.NextDimension = cls.NextDimension, cls.Dimension
@@ -134,27 +134,31 @@ class ContinuumElement(_CommonParameters):
             The ``.inp`` file's content, only character input is accepted.
             This parameter takes effect when parameter ``input_path`` is invalid.
         """
-        if isinstance(result_path, str):
-            result_path = Path(result_path)
-        if not isinstance(result_path, Path):
+        _result_path: Path = (
+            Path(result_path)
+            if isinstance(result_path, str | Path)
+            else None
+        )
+        if _result_path is None:
             return self._message_print(
                 "Error Type Of <INP> File Output Path!"
             )
-        if result_path.is_dir():
+        if _result_path.is_dir():
             return self._message_print(
                 "Unrecognized <INP> File Output Path!"
             )
-        if isinstance(input_path, str | Path):
-            _input_path = Path(input_path)
-        else:
-            _input_path = result_path
+        _input_path: Path = (
+            Path(input_path)
+            if isinstance(input_path, str | Path)
+            else _result_path
+        )
         if not input_content and _input_path.is_file():
             input_content = _input_path.read_text(
                 encoding=self.encoding, errors=self.errors
             )
         if not isinstance(input_content, str):
             return self._message_print("Unknown Input Content")
-        elif any(path.is_file() for path in result_path.parents):
+        elif any(path.is_file() for path in _result_path.parents):
             return self._message_print("Unknown Input Content")
         inp_i0g = (input_content
                    .rsplit(self._i0g, 1)[-1]
@@ -169,8 +173,8 @@ class ContinuumElement(_CommonParameters):
             ):
                 line = line.replace(groups["part"], element)
             content_list.append(line)
-        result_path.parent.mkdir(parents=True, exist_ok=True)
-        result_path.write_text(
+        _result_path.parent.mkdir(parents=True, exist_ok=True)
+        _result_path.write_text(
             data=input_content.replace(
                 inp_i0g.strip(), "\n".join(content_list)
             ),
@@ -218,7 +222,7 @@ class AutoConverter(ContinuumElement):
         If the parameter is empty, use the Path of Current folder.
     tmpl_path : str | Path | None
         The path to the template of the ``.inp`` file or the folder where it is stored.
-        If it is ``None``, use the parent path of this script as a folder path pass in.
+        If it is ``None``, use the root path of this script as a folder path pass in.
     inp_normalize: bool | None
         When True, enable the standardization function of element nodes.
 
@@ -446,16 +450,11 @@ class AutoConverter(ContinuumElement):
         """
         _data_path_set: set[Path] = set()
         for path in data_path:
-            if isinstance(path, str):
-                path = Path(path)
-            if isinstance(path, Path):
-                if path.is_dir():
-                    _path = path
-                elif path.is_file():
-                    _path = path.parent
-                else:
-                    continue
-                _data_path_set.add(_path.absolute())
+            if not isinstance(path, str | Path): continue
+            if (_path := Path(path).absolute()).exists():
+                _data_path_set.add(
+                    _path if _path.is_dir() else _path.parent
+                )
         return list(_data_path_set)
 
     @staticmethod
@@ -474,15 +473,16 @@ class AutoConverter(ContinuumElement):
         Path
             Returns the ``.inp`` file saving path.
         """
-        if isinstance(root_path, str):
-            root_path = Path(root_path)
-        match root_path:
-            case Path() as _path if _path.is_dir():
-                return _path
-            case Path() as _path if _path.is_file():
-                return _path.absolute().parent
-            case _:
-                return Path()
+        _root_path: Path = (
+            Path(root_path)
+            if isinstance(root_path, str | Path)
+            else Path()
+        )
+        if _root_path.is_dir():
+            return _root_path
+        elif _root_path.is_file():
+            return _root_path.absolute().parent
+        return Path()
 
     def __get_tmpl_path(self, root_path: str | Path = None) -> Path:
         """
@@ -518,15 +518,15 @@ class AutoConverter(ContinuumElement):
         Path
             Returns the selected INP template rootpath.
         """
-        if isinstance(root_path, str):
-            root_path = Path(root_path)
-        match root_path:
-            case Path() as _path if _path.is_dir():
-                _root_path = _path
-            case Path() as _path if _path.is_file():
-                return _path
-            case _:
-                _root_path = TMPL_PATH
+        _root_path: Path = (
+            Path(root_path)
+            if isinstance(root_path, str | Path)
+            else TMPL_PATH
+        )
+        if _root_path.is_file():
+            return _root_path
+        if not _root_path.is_dir():
+            _root_path = TMPL_PATH
         path_list: list[Path] = []
         for path in _root_path.rglob(self.tmpl_format):
             if path.is_file():
@@ -574,30 +574,33 @@ class AutoConverter(ContinuumElement):
         input_path : str | Path | None
             The Path of the input file.
         """
-        if isinstance(input_path, str):
-            input_path = Path(input_path)
-        if not isinstance(input_path, Path):
+        _input_path: Path = (
+            Path(input_path)
+            if isinstance(input_path, str | Path)
+            else None
+        )
+        if _input_path is None:
             return self._message_print(
                 "Unrecognized Input Path Type!"
             )
-        if not input_path.is_file():
+        if not _input_path.is_file():
             self._message_print("INP File Not Exist!")
             return print(Style.BRIGHT
                          + Fore.RED + "Path: "
-                         + Fore.MAGENTA + f"<{input_path}>"
+                         + Fore.MAGENTA + f"<{_input_path}>"
                          + Style.RESET_ALL)
         time_start = time.time()
         filename = self.filename_format.format(
-            name=input_path.stem,
+            name=_input_path.stem,
             flag=time.strftime(self.time_format, time.localtime())
         )
         result_path = self.__root_path / filename
         _kwargs: dict[str, str | Path] = {
             "result_path": result_path,
-            "input_path": input_path,
+            "input_path": _input_path,
             "tmpl_path": self.__tmpl_path
         }
-        match input_path.name.lower().rsplit(".", 2):
+        match _input_path.name.lower().rsplit(".", 2):
             case _, "zsoil" | "zs" | "geo", "inp":
                 if self.inp_normalize:
                     result_path.write_bytes(input_path.read_bytes())
@@ -623,7 +626,7 @@ class AutoConverter(ContinuumElement):
                 self._message_print("Unrecognized Suffixes!")
                 return print(Style.BRIGHT
                              + Fore.RED + "Path: "
-                             + Fore.MAGENTA + f"<{input_path}>"
+                             + Fore.MAGENTA + f"<{_input_path}>"
                              + Style.RESET_ALL)
         if self.inp_normalize:
             self.standardization(result_path=result_path)
@@ -631,7 +634,7 @@ class AutoConverter(ContinuumElement):
               + Fore.GREEN + "Consumes Times: "
               + Fore.RED + f"{time.time() - time_start:.2f}"
               + Fore.GREEN + " s\nINP FileName: "
-              + Fore.MAGENTA + f"<{input_path}>"
+              + Fore.MAGENTA + f"<{_input_path}>"
               + Style.RESET_ALL)
 
     def __update_path(self):
@@ -748,7 +751,7 @@ class AutoConverter(ContinuumElement):
             5. If the input is "-S", "-CM" and "STD", change the solution mode of
                using ``self.Standardization`` or not to output the normalized ``*.inp``.
             6. If the input is "-T", "-CT" and "TMPL", change the other "Template-Path".
-               Search for other "Templates" from the parent path of ``self.__tmpl_path``.
+               Search for other "Templates" from the root path of ``self.__tmpl_path``.
                If there is only one "Template", use it and ``input`` will not be activated.
             7. When the input value is "-CMD", it will run the setting command.
             8. If the input is other, it will enter the next loop and print error log.
