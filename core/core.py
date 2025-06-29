@@ -48,7 +48,7 @@ class ZSoilInpFormater:
     encoding : str
         Encoding used when reading and writing text files.
     errors : str
-        Error handling schemes. Default is ``replace``.
+        Error handling schemes. Default is ``"replace"``.
     reg_format : re.Pattern[str]
         Remove unnecessary line breaks and spaces from INP content.
     ing : str

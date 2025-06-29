@@ -18,7 +18,7 @@ class _CommonParameters:
     encoding : str
         Encoding used when reading and writing text files.
     errors : str
-        Error handling schemes. Default is ``replace``.
+        Error handling schemes. Default is ``"replace"``.
     _i0g : str
         The flag of "i0g" in ZSoil's ``.inp`` file.
     _ibg : str
@@ -232,9 +232,9 @@ class AutoConverter(ContinuumElement):
         Print split line.
     time_format : str
         The string of format time specification.
-    inp_format : str
+    inp_pattern_format : str
         The string of format INP files path pattern.
-    tmpl_format : str
+    tmpl_pattern_format : str
         The string of format template files path pattern.
     __data_path_list : set[Path]
         A set of data-path for storing ``*.inp`` files.
@@ -256,13 +256,13 @@ class AutoConverter(ContinuumElement):
     >>> # Only INP files of the "mechdat" are obtained
     >>> api = AutoConverter("Folder1", "Folder2",
     ...                   root_path="Desktop")
-    >>> api.inp_format = "*.mechdat.inp"
+    >>> api.inp_pattern_format = "*.mechdat.inp"
     >>> api()
     """
     split_line: str = "-" * 30
     time_format: str = "Time[%Y-%m-%d](%H,%M,%S)"
-    inp_format: str = "*.inp"
-    tmpl_format: str = "*tmpl*.zsoil.inp"
+    inp_pattern_format: str = "*.inp"
+    tmpl_pattern_format: str = "*tmpl*.zsoil.inp"
     filename_format: str = "{name}@{flag}.zsoil.inp"
     reg_delete_escape = re.compile(r"\x1b\[[;\d]+m")
     __title_format = (Style.BRIGHT
@@ -528,7 +528,7 @@ class AutoConverter(ContinuumElement):
         if not _root_path.is_dir():
             _root_path = TMPL_PATH
         path_list: list[Path] = []
-        for path in _root_path.rglob(self.tmpl_format):
+        for path in _root_path.rglob(self.tmpl_pattern_format):
             if path.is_file():
                 path_list.append(path)
         if (path_list_length := len(path_list)) > 1:
@@ -652,15 +652,16 @@ class AutoConverter(ContinuumElement):
                 self.__history_path_list.remove(path)
         add_path_list: list[Path] = []
         for root_path in self.__data_path_list:
-            for path in root_path.glob(self.inp_format):
+            for path in root_path.glob(self.inp_pattern_format):
                 if path in self.__history_path_list: continue
                 elif path.is_file():
                     add_path_list.append(path)
         self.__sort_by_make_time(sorted_list=add_path_list)
-        self.__activate_path_list = add_path_list + list(
-            filter(self.__history_path_list.count,
-                   self.__activate_path_list)
-        )
+        self.__activate_path_list: list[Path] = [
+            *add_path_list,
+            *filter(self.__history_path_list.count,
+                    self.__activate_path_list)
+        ]
         self.__history_path_list += add_path_list
 
     def __options_setting_command(self, *commands: str | int):
