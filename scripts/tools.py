@@ -112,8 +112,8 @@ class ContinuumElement(_CommonParameters):
         cls.Dimension, cls.NextDimension = cls.NextDimension, cls.Dimension
 
     def standardization(self,
-                        result_path: str | Path,
-                        input_path: str | Path = None,
+                        input_path: str | Path,
+                        output_path: str | Path = None,
                         *,
                         input_content: str = None):
         """
@@ -124,42 +124,22 @@ class ContinuumElement(_CommonParameters):
 
         Parameters
         ----------
-        result_path : str | Path | None
-            The Path of the output file.
         input_path : str | Path | None
             The Path of the input file.
-            When this path is invalid, the path will be ``result_path``.
             This parameter takes effect in order of priority over parameter ``input_content``.
+        output_path : str | Path | None
+            The Path of the output file.
+            When this path is invalid, the path will be ``input_path``.
         input_content : str | None
             The ``.inp`` file's content, only character input is accepted.
             This parameter takes effect when parameter ``input_path`` is invalid.
         """
-        _result_path: Path = (
-            Path(result_path)
-            if isinstance(result_path, str | Path)
-            else None
-        )
-        if _result_path is None:
-            return self._message_print(
-                "Error Type Of <INP> File Output Path!"
-            )
-        if _result_path.is_dir():
-            return self._message_print(
-                "Unrecognized <INP> File Output Path!"
-            )
-        _input_path: Path = (
-            Path(input_path)
-            if isinstance(input_path, str | Path)
-            else _result_path
-        )
-        if not input_content and _input_path.is_file():
-            input_content = _input_path.read_text(
-                encoding=self.encoding, errors=self.errors
-            )
-        if not isinstance(input_content, str):
-            return self._message_print("Unknown Input Content")
-        elif any(path.is_file() for path in _result_path.parents):
-            return self._message_print("Unknown Input Content")
+        formater = ZSoilInpFormater(input_path=input_path,
+                                    output_path=output_path,
+                                    input_content=input_content)
+        input_content = formater.input_content
+        if not input_content:
+            return self._message_print("Empty Input Content")
         inp_i0g = (input_content
                    .rsplit(self._i0g, 1)[-1]
                    .split(self._ibg, 1)[0])
@@ -167,25 +147,21 @@ class ContinuumElement(_CommonParameters):
         for match_ in self.reg_i0g.finditer(inp_i0g):
             groups = match_.groupdict()
             line = groups["line"]
-            if element := self.__element_convert(
+            if element := self.__convert_element(
                     nodes=groups["nodes"].split(),
                     setting=groups["setting"]
             ):
                 line = line.replace(groups["part"], element)
             content_list.append(line)
-        _result_path.parent.mkdir(parents=True, exist_ok=True)
-        _result_path.write_text(
-            data=input_content.replace(
-                inp_i0g.strip(), "\n".join(content_list)
-            ),
-            encoding=self.encoding,
-            errors=self.errors
+        formater.inp_content = input_content.replace(
+            inp_i0g.strip(), "\n".join(content_list)
         )
+        formater.write()
         self._message_print(
             Fore.YELLOW + "<Standardize>" + Fore.GREEN + " Output"
         )
 
-    def __element_convert(self, nodes: list[str], setting: str) -> str | None:
+    def __convert_element(self, nodes: list[str], setting: str) -> str | None:
         """
         Normalize the input
 
@@ -594,16 +570,16 @@ class AutoConverter(ContinuumElement):
             name=_input_path.stem,
             flag=time.strftime(self.time_format, time.localtime())
         )
-        result_path = self.__root_path / filename
+        output_path = self.__root_path / filename
         _kwargs: dict[str, str | Path] = {
-            "result_path": result_path,
             "input_path": _input_path,
+            "output_path": output_path,
             "tmpl_path": self.__tmpl_path
         }
         match _input_path.name.lower().rsplit(".", 2):
             case _, "zsoil" | "zs" | "geo", "inp":
                 if self.inp_normalize:
-                    result_path.write_bytes(input_path.read_bytes())
+                    output_path.write_bytes(input_path.read_bytes())
                 else:
                     ZSoilInpFormater(**_kwargs)()
             case _, "mechdat" | "proj" | "prj", "inp" | "dat":
@@ -629,7 +605,7 @@ class AutoConverter(ContinuumElement):
                              + Fore.MAGENTA + f"<{_input_path}>"
                              + Style.RESET_ALL)
         if self.inp_normalize:
-            self.standardization(result_path=result_path)
+            self.standardization(input_path=output_path)
         print(Style.BRIGHT
               + Fore.GREEN + "Consumes Times: "
               + Fore.RED + f"{time.time() - time_start:.2f}"

@@ -8,7 +8,10 @@ from typing import Callable
 
 class ZSoilInpFormater:
     """
-    BaseClass,
+    **Base Class** *for* **ZSoil** *converter*
+
+    ----------
+
     Convert ``.inp`` files from other software to ZSoil's ``.inp`` format.
 
     The ZSoil used ``.inp`` file  is converted to the unused ``.inp`` file.
@@ -19,6 +22,7 @@ class ZSoilInpFormater:
       remove the first space of the statement with the ``re.compile.sub`` function.
     - Finally, the function ``self.__init__`` will start the transformation.
     - Introduction to the Shape of Finite Element Elements:
+
       + B8: 1 2 3 4 5 6 7 8
       + W6: 1 2 3 1 4 5 6 4
       + Q5: 1 2 3 4 5 5 5 5
@@ -28,12 +32,12 @@ class ZSoilInpFormater:
 
     Parameters
     ----------
-    result_path : str | Path | None
-        The Path of the output file.
     input_path : str | Path | None
         The Path of the input file.
-        When this path is invalid, the path will be ``result_path``.
         This parameter takes effect in order of priority over parameter ``input_content``.
+    output_path : str | Path | None
+        The Path of the output file.
+        When this path is invalid, the path will be ``input_path``.
     input_content : str | None
         The ``.inp`` file's content, only character input is accepted.
         This parameter takes effect when parameter ``input_path`` is invalid.
@@ -51,6 +55,9 @@ class ZSoilInpFormater:
         Error handling schemes. Default is ``"replace"``.
     reg_format : re.Pattern[str]
         Remove unnecessary line breaks and spaces from INP content.
+    _default_content : str
+        The default string content for the parameters
+        ``self._input_content`` and ``self._inp_content``.
     ing : str
         Nodes (X/Y/Z).
         The flag of "ing" in ZSoil's ``.inp`` file.
@@ -86,6 +93,7 @@ class ZSoilInpFormater:
     encoding: str = "gbk"
     errors: str = "replace"
     reg_format = re.compile(r"(\s) +")
+    _default_content: str = ""
     # element line format
     ing: str = ".ing"   # Nodes
     i0g: str = ".i0g"   # Element
@@ -122,6 +130,7 @@ class ZSoilInpFormater:
                            r"(?P<nodes>(?: +\d+){3,4}?)"
                            r"(?P<material> +\d+){4}"
                            r"(?: +\d+){6} *(?=\n|$)", re.I)
+    # element type format
     nodes_type_format: dict[int, str] = {
         3: "T3 {}",
         4: "Q4 {} 1",
@@ -134,30 +143,38 @@ class ZSoilInpFormater:
     }
 
     def __init__(self,
-                 result_path: str | Path = None,
                  input_path: str | Path = None,
+                 output_path: str | Path = None,
                  *,
                  input_content: str = None,
                  tmpl_path: str | Path = None,
                  tmpl_content: str = None):
-        self._result_path: Path = (
-            Path(result_path)
-            if isinstance(result_path, str | Path)
-            else None
-        )
-        _input_path: Path = (
+        _input_path: Path | None = (
             Path(input_path)
             if isinstance(input_path, str | Path)
-            else self._result_path
+            else None
         )
-        self._input_content = self.__parse_input_content(
-            path=_input_path,
-            content=input_content
+        self._output_path: Path | None = (
+            Path(output_path)
+            if isinstance(output_path, str | Path)
+            else _input_path
         )
-        self._inp_content = self.__parse_input_content(
-            path=tmpl_path,
-            content=tmpl_content
+        if self._output_path is not None:
+            self._output_path.absolute().parent.mkdir(
+                parents=True, exist_ok=True
+            )
+        self._input_content: str = self._default_content
+        self._inp_content: str = self._default_content
+        self.input_content = _input_path
+        self.inp_content = (
+            Path(tmpl_path)
+            if isinstance(tmpl_path, str | Path)
+            else None
         )
+        if self._input_content == self._default_content:
+            self.input_content = input_content
+        if self._inp_content == self._default_content:
+            self.inp_content = tmpl_content
 
     @property
     def input_content(self) -> str:
@@ -171,6 +188,21 @@ class ZSoilInpFormater:
         """
         return self._input_content
 
+    @input_content.setter
+    def input_content(self, content: str | bytes | Path):
+        """
+        Set the input content of ``INP``
+
+        Parameters
+        ----------
+        content : str | bytes | Path | None
+            The input content of ``INP``.
+            Or the ``pathlib.Path`` of file.
+        """
+        _content = self._decode(content=content)
+        if isinstance(_content, str):
+            self._input_content = _content
+
     @property
     def inp_content(self) -> str:
         """
@@ -183,55 +215,64 @@ class ZSoilInpFormater:
         """
         return self._inp_content
 
-    def write(self):
+    @inp_content.setter
+    def inp_content(self, content: str | bytes | Path):
         """
-        Write the ``INP`` content to the result path
-        """
-        if self._result_path is None:
-            return print("<Error-Type [Output-Path]!>")
-        if not self._result_path.parent.is_dir():
-            return print("<Error-Exist [Output-Path]!>")
-        self._result_path.parent.mkdir(parents=True, exist_ok=True)
-        self._result_path.write_text(data=self._inp_content,
-                                     encoding=self.encoding,
-                                     errors=self.errors)
-
-    def __call__(self):
-        """
-        Start elements parse and save.
-        """
-        if self._inp_content and self._input_content:
-            self.__parse_elements()
-        else:
-            print("<Empty [Template & Input-Content]!>")
-
-    def __parse_input_content(self,
-                              path: str | Path = None,
-                              content: str = None) -> str:
-        """
-        Parse inputting content from file's ``path`` or string parameter.
+        Set the converted content of ``INP``
 
         Parameters
         ----------
-        path : str | Path | None
-            The Path of the input file.
-            This parameter takes effect when parameter ``content`` is invalid.
-        content : str | None
-            The content of the input file, only string input is accepted.
-            This parameter takes effect in order of priority over parameter ``path``.
+        content : str | bytes | Path | None
+            The converted content of ``INP``.
+            Or the ``pathlib.Path`` of file.
+        """
+        _content = self._decode(content=content)
+        if isinstance(_content, str):
+            self._inp_content = _content
+
+    def _decode(self, content: str | bytes | Path) -> str:
+        """
+        Decode input content to string using specified encoding.
+
+        Parameters
+        ----------
+        content : str | bytes | Path
+            Input content to be decoded.
+              - If `str`: returns directly
+              - If `bytes`: decodes using class-defined encoding/error handling
 
         Returns
         -------
         str | None
-            Output content or read files to getting content from ``path``.
+            Decoded string representation of input
         """
-        if isinstance(path, str | Path):
-            if (_path := Path(path)).is_file():
-                return _path.read_text(
+        match content:
+            case str():
+                return content
+            case bytes():
+                return content.decode(
                     encoding=self.encoding, errors=self.errors
                 )
-        if isinstance(content, str):
-            return content
+            case Path() as _file_path if _file_path.is_file():
+                return _file_path.read_text(
+                    encoding=self.encoding, errors=self.errors
+                )
+
+    def __call__(self):
+        """
+        Start the script.
+
+        Notes
+        -----
+        - If the template content is empty, exit;
+        - If the input content is empty, exit.
+        """
+        if not self._inp_content:
+            print("<Empty-INP [Template-Content]!>")
+        elif not self._input_content:
+            print("<Empty-INP [Input-Content]!>")
+        else:
+            self.activate()
 
     def __i0g_format_expend(self, *, nodes: str, **kwargs: str) -> str:
         """
@@ -305,9 +346,9 @@ class ZSoilInpFormater:
             case self.ilg:
                 return self.__ilg_format_expend
 
-    def __parse_elements(self):
+    def _create_elements(self):
         """
-        Content substitution functions.
+        The inp content format and substitution functions
         """
         for keyword, inp_list in self.convert().items():
             if format_inp := self.__format_inp(keyword=keyword):
@@ -316,6 +357,31 @@ class ZSoilInpFormater:
                     keyword, "\n".join((keyword, *inp_lines))
                 )
         self._inp_content = self.reg_format.sub(r"\g<1>", self._inp_content)
+
+    def write(self):
+        """
+        Write the ``INP`` content to the output path
+
+        Notes
+        -----
+        - It will not write to the file in the following situations:
+
+          + The path is ``None``;
+          + The path is a folder;
+          + The parent path of the given path does not exist.
+        """
+        if self._output_path is None: return
+        if self._output_path.is_dir(): return
+        if not self._output_path.parent.is_dir(): return
+        self._output_path.write_text(data=self._inp_content,
+                                     encoding=self.encoding,
+                                     errors=self.errors)
+
+    def activate(self):
+        """
+        Running the elements format and saving result.
+        """
+        self._create_elements()
         self.write()
 
     def convert(self) -> dict[str, list[dict[str, str]]]:
