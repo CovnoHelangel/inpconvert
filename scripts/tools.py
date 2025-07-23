@@ -224,7 +224,7 @@ class AutoConverter(ContinuumElement):
         String composed of options for settings by ``self.__setting_dict``.
     __history_path_list : list[Path]
         The path of the found file.
-    __activate_path_list : list[Path]
+    __activated_path_list : list[Path]
         The path of unused files.
 
     Examples
@@ -288,25 +288,25 @@ class AutoConverter(ContinuumElement):
 
         Parameters
         ----------
-        path_args : str | Path | None
-            If it is empty, use self ``self.__options_command``; If ``type`` is ``list``,
-            then pass all the params to ``self.MatchSuffix``. Default ``None``.
+        path_args : tuple[str | Path, ...]
+            If it is empty, use self ``self.__options_command``;
+            If ``type`` is ``list``, then pass all the params to ``self.MatchSuffix``
         """
         if path_args:
             print(Style.BRIGHT
                   + Fore.YELLOW + "Loading ...\n"
-                  + Fore.RED + "Script Running >>>"
+                  + Fore.RED + "<Script> Running >>>"
                   + Style.RESET_ALL)
             self.__split_line_print()
             for path in filter(None, path_args):
                 self.match_suffix(input_path=path)
         elif self.__tmpl_path.is_file():
-            self.__options_command()
+            self.__activate_options_command()
         else:
             self._message_print("<Empty Template!>")
         print(Style.BRIGHT
               + Fore.RED + "\nEnding ...\n"
-              + Fore.MAGENTA + "<Python-Function> Close!"
+              + Fore.MAGENTA + "<Script> Close!"
               + Style.RESET_ALL)
 
     def __create_private_parameters(self):
@@ -317,12 +317,16 @@ class AutoConverter(ContinuumElement):
         -----
         - Some fixed private attributes will be handled here.
         """
-        self.__activate_path_list = []
+        self.__activated_path_list = []
         self.__history_path_list = []
         self.__setting_options = self.__create_table_log(
                 command="Setting",
                 type_list=list(self.__setting_dict.keys()),
                 info_list=list(self.__setting_dict.values())
+        )
+        self.__activate_options_command_doc = "\n".join(
+            line.strip() for line in
+            self.__activate_options_command.__doc__.splitlines()
         )
         if self.__data_path_list:
             self.__update_path()
@@ -396,18 +400,18 @@ class AutoConverter(ContinuumElement):
         )
 
     @staticmethod
-    def __sort_by_make_time(sorted_list: list[Path]):
+    def __sort_by_make_time(sorting_list: list[Path]):
         """
         Sort Path list by marking time.
         The later the creation, the higher the ranking.
 
         Parameters
         ----------
-        sorted_list : list[Path]
+        sorting_list : list[Path]
             Path list to be sorted.
         """
-        sorted_list.sort(key=lambda path: path.stat().st_mtime,
-                         reverse=True)
+        sorting_list.sort(key=lambda path: path.stat().st_mtime,
+                          reverse=True)
 
     @staticmethod
     def __get_data_path(*data_path: str | Path) -> list[Path]:
@@ -416,7 +420,7 @@ class AutoConverter(ContinuumElement):
 
         Parameters
         ----------
-        data_path : tuple[str | Path | None]
+        data_path : tuple[str | Path | None, ...]
             Root path for storing ``*.inp`` files.
 
         Returns
@@ -508,7 +512,7 @@ class AutoConverter(ContinuumElement):
             if path.is_file():
                 path_list.append(path)
         if (path_list_length := len(path_list)) > 1:
-            self.__sort_by_make_time(sorted_list=path_list)
+            self.__sort_by_make_time(sorting_list=path_list)
             options = self.__create_table_log(
                 command="TEMPLATE",
                 type_list=["TEMPLATE"] * path_list_length,
@@ -632,15 +636,15 @@ class AutoConverter(ContinuumElement):
                 if path in self.__history_path_list: continue
                 elif path.is_file():
                     add_path_list.append(path)
-        self.__sort_by_make_time(sorted_list=add_path_list)
-        self.__activate_path_list: list[Path] = [
+        self.__sort_by_make_time(sorting_list=add_path_list)
+        self.__activated_path_list: list[Path] = [
             *add_path_list,
             *filter(self.__history_path_list.count,
-                    self.__activate_path_list)
+                    self.__activated_path_list)
         ]
         self.__history_path_list += add_path_list
 
-    def __options_setting_command(self, *commands: str | int):
+    def __activate_setting_command(self, *commands: str | int):
         """
         About Setting
 
@@ -653,8 +657,10 @@ class AutoConverter(ContinuumElement):
         Parameters
         ----------
         commands : str | int
-            - For specific functional descriptions, refer to "self.__options_command";
-            - Input the number of rows in the table and use the function of which row.
+            - For specific functional descriptions, refer to
+              "self.__activate_options_command";
+            - Input the number of rows in the table and use the function
+              of which row;
             - If the input is other, it will enter the next loop and print log.
         """
         commands = " ".join(map(str, filter(None, commands)))
@@ -668,8 +674,7 @@ class AutoConverter(ContinuumElement):
                 case "1" | "-H" | "-DOC" | "-HELP":
                     print(Style.BRIGHT
                           + Fore.BLUE + f"\nDOC:\n{self.split_line}")
-                    for line in self.__options_command.__doc__.splitlines():
-                        print(line.strip())
+                    print(self.__activate_options_command_doc)
                     input(Fore.BLACK + "<Press To Continue>"
                           + Style.RESET_ALL)
                 case "2" | "-R" | "-L" | "-RS" | "-RESET" as inputs:
@@ -707,7 +712,7 @@ class AutoConverter(ContinuumElement):
                                         + Fore.YELLOW + "<Command>"
                                         + Fore.RED + "!")
 
-    def __options_command(self):
+    def __activate_options_command(self):
         """
         Retrieve all ``*.inp`` files from the input data-path.
         The function will provide an option to convert a certain file.
@@ -740,19 +745,19 @@ class AutoConverter(ContinuumElement):
         - When the number of 'inp' files reaches zero, a choice is given:
           Reset the sequence or End the script.
         """
-        if self.__history_path_list and not self.__activate_path_list:
+        if self.__history_path_list and not self.__activated_path_list:
             if input(Style.BRIGHT
                      + Fore.RED + "[All "
                      + Fore.YELLOW + "<INP>"
                      + Fore.RED + " Files List Has Traversed!]\n"
                      + Fore.YELLOW + "Restart? (Y/N)>>> "
                      + Style.RESET_ALL).strip().upper() != "Y": return
-            self.__options_setting_command("-RESET")
+            self.__activate_setting_command("-RESET")
             self.__split_line_print()
         print(self.__title_format.format(title="INP-Convert"))
-        if self.__activate_path_list:
+        if self.__activated_path_list:
             using_order_group, type_list, info_list = set(), [], []
-            for path in self.__activate_path_list:
+            for path in self.__activated_path_list:
                 info, type_, *_ = *path.stem.rsplit(".", 1), None
                 type_list.append(type_ or "-")
                 info_list.append(info)
@@ -762,12 +767,12 @@ class AutoConverter(ContinuumElement):
                                         info_list=info_list)
             ).strip()
             self.__split_line_print()
-            path_count = len(self.__activate_path_list)
+            path_count = len(self.__activated_path_list)
             for command in input_commands.split() if input_commands else "1":
                 match int(command) if command.isdigit() else command.upper():
                     case 0 | "-Q" | "QUIT" | "EXIT": return
                     case str() as inputs if inputs.startswith("-"):
-                        self.__options_setting_command(
+                        self.__activate_setting_command(
                             None if inputs == "-CMD" else inputs
                         )
                     case int() as input_num if input_num <= path_count:
@@ -775,7 +780,7 @@ class AutoConverter(ContinuumElement):
                             input_path := max(0, input_num - 1)
                         )
                         self.match_suffix(
-                            input_path=self.__activate_path_list[input_path]
+                            input_path=self.__activated_path_list[input_path]
                         )
                     case _:
                         self._message_print("Invalid "
@@ -783,5 +788,5 @@ class AutoConverter(ContinuumElement):
                                             + Fore.RED + "!")
                 self.__split_line_print()
             for order in sorted(using_order_group, reverse=True):
-                self.__activate_path_list.pop(order)
-            self.__options_command()
+                self.__activated_path_list.pop(order)
+            self.__activate_options_command()
