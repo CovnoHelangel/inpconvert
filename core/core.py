@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Callable
 
 
-class ZSoilInpFormater:
+class InpFormater:
     """
     **Base Class** *for* **ZSoil** *converter*
 

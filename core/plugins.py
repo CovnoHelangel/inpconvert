@@ -3,10 +3,10 @@ Convert the output files of other FE software to ZSoil input files
 """
 import re
 from typing import Generator
-from .core import ZSoilInpFormater
+from .core import InpFormater
 
 
-class AnsysProject2ZSoil(ZSoilInpFormater):
+class AnsysProjectConverter(InpFormater):
     """
     The Ansys WorkBench(Mesh/Mechanical) output file is converted to the ZSoil input file.
 
@@ -55,7 +55,7 @@ class AnsysProject2ZSoil(ZSoilInpFormater):
         return convert_group
 
 
-class AnsysSC2ZSoil(AnsysProject2ZSoil):
+class AnsysSpaceClaimConverter(AnsysProjectConverter):
     """
     The Ansys SpaceClaim output file is converted to the ZSoil input file.
 
@@ -76,7 +76,7 @@ class AnsysSC2ZSoil(AnsysProject2ZSoil):
                           r"(?P<direct>\d+) *(?=\n|$)")
 
 
-class AnsysK2ZSoil(AnsysProject2ZSoil):
+class AnsysLsDynaConverter(AnsysProjectConverter):
     """
     The Ansys LS-DYNA output file is converted to the ZSoil input file.
     """
@@ -108,7 +108,7 @@ class AnsysK2ZSoil(AnsysProject2ZSoil):
         return convert_group
 
 
-class Abaqus2ZSoil(ZSoilInpFormater):
+class AbaqusConverter(InpFormater):
     """
     The Abaqus Standard output file is converted to the ZSoil input file.
     """
@@ -165,7 +165,7 @@ class Abaqus2ZSoil(ZSoilInpFormater):
         return convert_group
 
 
-class AbaqusCAE2ZSoil(Abaqus2ZSoil):
+class AbaqusCAEConverter(AbaqusConverter):
     """
     The Abaqus CAE output file is converted to the ZSoil input file.
     """

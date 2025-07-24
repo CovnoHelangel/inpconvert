@@ -24,7 +24,7 @@ class _CommonParameters:
     _ibg : str
         The flag of "ibg" in ZSoil's ``.inp`` file.
     """
-    _core = ZSoilInpFormater
+    _core = InpFormater
     encoding: str = _core.encoding
     errors: str = _core.errors
     _i0g: str = _core.i0g
@@ -134,9 +134,9 @@ class ContinuumElement(_CommonParameters):
             The ``.inp`` file's content, only character input is accepted.
             This parameter takes effect when parameter ``input_path`` is invalid.
         """
-        formater = ZSoilInpFormater(input_path=input_path,
-                                    output_path=output_path,
-                                    input_content=input_content)
+        formater = InpFormater(input_path=input_path,
+                               output_path=output_path,
+                               input_content=input_content)
         input_content = formater.input_content
         if not input_content:
             return self._message_print("Empty Input Content")
@@ -241,6 +241,7 @@ class AutoConverter(ContinuumElement):
     tmpl_pattern_format: str = "*tmpl*.zsoil.inp"
     filename_format: str = "{name}@{flag}.zsoil.inp"
     reg_delete_escape = re.compile(r"\x1b\[[;\d]+m")
+    __default_path: Path = Path().absolute()
     __title_format = (Style.BRIGHT
                       + Fore.RED + "\n<{title}> Script Running ..."
                       + Style.RESET_ALL)
@@ -437,8 +438,7 @@ class AutoConverter(ContinuumElement):
                 )
         return list(_data_path_set)
 
-    @staticmethod
-    def __get_root_path(root_path: str | Path = None) -> Path:
+    def __get_root_path(self, root_path: str | Path = None) -> Path:
         """
         Use to obtain the INP saving rootpath
 
@@ -456,13 +456,13 @@ class AutoConverter(ContinuumElement):
         _root_path: Path = (
             Path(root_path)
             if isinstance(root_path, str | Path)
-            else Path()
+            else self.__default_path
         )
         if _root_path.is_dir():
             return _root_path
         elif _root_path.is_file():
             return _root_path.absolute().parent
-        return Path()
+        return self.__default_path
 
     def __get_tmpl_path(self, root_path: str | Path = None) -> Path:
         """
@@ -525,7 +525,7 @@ class AutoConverter(ContinuumElement):
                     return path_list[num - 1]
                 self._message_print("Invalid " + Fore.MAGENTA + "<Input>")
             self._message_print("Using First " + Fore.MAGENTA + "<Path>")
-        return path_list[0] if path_list_length else Path()
+        return path_list[0] if path_list_length else self.__default_path
 
     def __split_line_print(self):
         """
@@ -543,11 +543,11 @@ class AutoConverter(ContinuumElement):
         Conversion classes corresponding to each suffix type:
 
         - "./*.zsoil.inp"       |  "./*.zs.inp"    => ``ZSoilInpFormat``
-        - "./*.mechdat.inp"     |  "./*.proj.inp"  => ``AnsysProject2ZSoil``
-        - "./*.scdoc.inp"       |  "./*.scdm.inp"  => ``AnsysSC2ZSoil``
-        - "./*.ls-dyna.inp"     |  "./*.ls.inp"    => ``AnsysK2ZSoil``
-        - "./*.abaqus.inp"      |  "./*.abq.inp"   => ``Abaqus2ZSoil``
-        - "./*.abaqus-cae.inp"  |  "./*.cae.inp"   => ``AbaqusCAE2ZSoil``
+        - "./*.mechdat.inp"     |  "./*.proj.inp"  => ``AnsysProjectConverter``
+        - "./*.scdoc.inp"       |  "./*.scdm.inp"  => ``AnsysSpaceClaimConverter``
+        - "./*.ls-dyna.inp"     |  "./*.ls.inp"    => ``AnsysLsDynaConverter``
+        - "./*.abaqus.inp"      |  "./*.abq.inp"   => ``AbaqusConverter``
+        - "./*.abaqus-cae.inp"  |  "./*.cae.inp"   => ``AbaqusCAEConverter``
 
         Parameters
         ----------
@@ -585,17 +585,17 @@ class AutoConverter(ContinuumElement):
                 if self.inp_normalize:
                     output_path.write_bytes(input_path.read_bytes())
                 else:
-                    ZSoilInpFormater(**_kwargs)()
+                    InpFormater(**_kwargs)()
             case _, "mechdat" | "proj" | "prj", "inp" | "dat":
-                AnsysProject2ZSoil(**_kwargs)()
+                AnsysProjectConverter(**_kwargs)()
             case _, "scdoc" | "scdm" | "sc", "inp":
-                AnsysSC2ZSoil(**_kwargs)()
+                AnsysSpaceClaimConverter(**_kwargs)()
             case _, "ls-dyna" | "ls" | "k", "inp" | "k":
-                AnsysK2ZSoil(**_kwargs)()
+                AnsysLsDynaConverter(**_kwargs)()
             case _, "abaqus" | "abq" | "aq", "inp":
-                Abaqus2ZSoil(**_kwargs)()
+                AbaqusConverter(**_kwargs)()
             case _, "abaqus-cae" | "abq-cae" | "cae", "inp":
-                AbaqusCAE2ZSoil(**_kwargs)()
+                AbaqusCAEConverter(**_kwargs)()
             case _, _class, "inp" | "dat":
                 self._message_print("Unrecognized INP Class!")
                 return print(Style.BRIGHT
