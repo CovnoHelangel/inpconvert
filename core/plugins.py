@@ -30,7 +30,7 @@ class AnsysProjectConverter(InpFormater):
                           r"(?P<direct>\d+) *(?=\n|$)")
 
     def convert(self) -> dict[str, list[dict[str, str]]]:
-        convert_group: dict[str, list[dict[str, str]]] = {
+        converted_group: dict[str, list[dict[str, str]]] = {
             self.ing: (ing_group := []),
             self.i0g: (i0g_group := []),
             self.ibg: (ibg_group := [])
@@ -52,7 +52,7 @@ class AnsysProjectConverter(InpFormater):
                     direct=nodes_group.get(groups["direct"])
                 )
             })
-        return convert_group
+        return converted_group
 
 
 class AnsysSpaceClaimConverter(AnsysProjectConverter):
@@ -88,7 +88,7 @@ class AnsysLsDynaConverter(AnsysProjectConverter):
                            r"(?P<nodes>[\d ]+)")
 
     def convert(self) -> dict[str, list[dict[str, str]]]:
-        convert_group: dict[str, list[dict[str, str]]] = {
+        converted_group: dict[str, list[dict[str, str]]] = {
             self.ing: (ing_group := []),
             self.i0g: (i0g_group := [])
         }
@@ -105,7 +105,7 @@ class AnsysLsDynaConverter(AnsysProjectConverter):
                 self.reg_block.finditer(self._input_content), start=1
         ):
             i0g_group.append(match_.groupdict() | {"order": order})
-        return convert_group
+        return converted_group
 
 
 class AbaqusConverter(InpFormater):
@@ -136,7 +136,7 @@ class AbaqusConverter(InpFormater):
             yield line.split(",")
 
     def convert(self) -> dict[str, list[dict[str, str]]]:
-        convert_group: dict[str, list[dict[str, str]]] = {
+        converted_group: dict[str, list[dict[str, str]]] = {
             self.ing: (ing_group := []),
             self.i0g: (i0g_group := [])
         }
@@ -162,7 +162,7 @@ class AbaqusConverter(InpFormater):
                         "nodes": " ".join(nodes),
                         "material": material_dict[material]
                     })
-        return convert_group
+        return converted_group
 
 
 class AbaqusCAEConverter(AbaqusConverter):
@@ -175,7 +175,7 @@ class AbaqusCAEConverter(AbaqusConverter):
                            r"(?P<end>\d+)", re.I)
 
     def convert(self) -> dict[str, list[dict[str, str]]]:
-        convert_group: dict[str, list[dict[str, str]]] = {
+        converted_group: dict[str, list[dict[str, str]]] = {
             self.ing: (ing_group := []),
             self.i0g: (i0g_group := [])
         }
@@ -207,4 +207,4 @@ class AbaqusCAEConverter(AbaqusConverter):
                         "nodes": " ".join(nodes),
                         "material": material_dict.get(id_.strip(), "0")
                     })
-        return convert_group
+        return converted_group

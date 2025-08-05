@@ -191,7 +191,7 @@ class AutoConverter(ContinuumElement):
 
     Parameters
     ----------
-    data_path : tuple[str | Path | None, ...]
+    data_paths : tuple[str | Path | None, ...]
         Data-path for storing ``*.inp`` files.
     root_path : str | Path | None
         The root Path of the output file.
@@ -212,7 +212,7 @@ class AutoConverter(ContinuumElement):
         The string of format INP files path pattern.
     tmpl_pattern_format : str
         The string of format template files path pattern.
-    __data_path_list : set[Path]
+    __data_paths : set[Path]
         A set of data-path for storing ``*.inp`` files.
     __table_format : str
         Format for rows that make up a table.
@@ -273,33 +273,33 @@ class AutoConverter(ContinuumElement):
     }
 
     def __init__(self,
-                 *data_path: str | Path,
+                 *data_paths: str | Path,
                  root_path: str | Path = None,
                  tmpl_path: str | Path = None,
                  inp_normalize: bool = None):
-        self.__data_path_list = self.__get_data_path(*data_path)
+        self.__data_paths = self.__get_data_path(*data_paths)
         self.__root_path = self.__get_root_path(root_path=root_path)
         self.__tmpl_path = self.__get_tmpl_path(root_path=tmpl_path)
         self.inp_normalize: bool = bool(inp_normalize)
         self.__create_private_parameters()
 
-    def __call__(self, *path_args: str | Path):
+    def __call__(self, *paths: str | Path):
         """
         Automatic selection Function
 
         Parameters
         ----------
-        path_args : tuple[str | Path, ...]
+        paths : tuple[str | Path, ...]
             If it is empty, use self ``self.__options_command``;
             If ``type`` is ``list``, then pass all the params to ``self.MatchSuffix``
         """
-        if path_args:
+        if paths:
             print(Style.BRIGHT
                   + Fore.YELLOW + "Loading ...\n"
                   + Fore.RED + "<Script> Running >>>"
                   + Style.RESET_ALL)
             self.__split_line_print()
-            for path in filter(None, path_args):
+            for path in filter(None, paths):
                 self.match_suffix(input_path=path)
         elif self.__tmpl_path.is_file():
             self.__activate_options_command()
@@ -329,7 +329,7 @@ class AutoConverter(ContinuumElement):
             line.strip() for line in
             self.__activate_options_command.__doc__.splitlines()
         )
-        if self.__data_path_list:
+        if self.__data_paths:
             self.__update_path()
 
     def __create_table_log(self,
@@ -411,17 +411,19 @@ class AutoConverter(ContinuumElement):
         sorting_list : list[Path]
             Path list to be sorted.
         """
-        sorting_list.sort(key=lambda path: path.stat().st_mtime,
-                          reverse=True)
+        sorting_list.sort(
+            key=lambda path: path.stat().st_mtime,
+            reverse=True
+        )
 
     @staticmethod
-    def __get_data_path(*data_path: str | Path) -> list[Path]:
+    def __get_data_path(*data_paths: str | Path) -> list[Path]:
         """
         Use to obtain the data-path for storing ``*.inp`` files.
 
         Parameters
         ----------
-        data_path : tuple[str | Path | None, ...]
+        data_paths : tuple[str | Path | None, ...]
             Root path for storing ``*.inp`` files.
 
         Returns
@@ -429,14 +431,18 @@ class AutoConverter(ContinuumElement):
         list[Path]
             The list of data-path for storing ``*.inp`` files.
         """
-        _data_path_set: set[Path] = set()
-        for path in data_path:
-            if not isinstance(path, str | Path): continue
-            if (_path := Path(path).absolute()).exists():
-                _data_path_set.add(
+        _data_paths_set: set[Path] = set()
+        for path in filter(None, data_paths):
+            _path: Path | None = (
+                Path(path).absolute()
+                if isinstance(path, str | Path)
+                else None
+            )
+            if _path and _path.exists():
+                _data_paths_set.add(
                     _path if _path.is_dir() else _path.parent
                 )
-        return list(_data_path_set)
+        return list(_data_paths_set)
 
     def __get_root_path(self, root_path: str | Path = None) -> Path:
         """
@@ -631,7 +637,7 @@ class AutoConverter(ContinuumElement):
             if not path.is_file():
                 self.__history_path_list.remove(path)
         add_path_list: list[Path] = []
-        for root_path in self.__data_path_list:
+        for root_path in self.__data_paths:
             for path in root_path.glob(self.inp_pattern_format):
                 if path in self.__history_path_list: continue
                 elif path.is_file():

@@ -253,8 +253,8 @@ class InpFormater:
                 return content.decode(
                     encoding=self.encoding, errors=self.errors
                 )
-            case Path() as _file_path if _file_path.is_file():
-                return _file_path.read_text(
+            case Path() as _filepath if _filepath.is_file():
+                return _filepath.read_text(
                     encoding=self.encoding, errors=self.errors
                 )
 
@@ -397,7 +397,7 @@ class InpFormater:
             i0g: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
             ibg: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
         """
-        convert_group: dict[str, list[dict[str, str]]] = {
+        converted_group: dict[str, list[dict[str, str]]] = {
             self.ing: (ing_group := []),
             self.i0g: (i0g_group := []),
             self.ibg: (ibg_group := []),
@@ -423,4 +423,4 @@ class InpFormater:
             ibg_group.append(match_.groupdict())
         for match_ in self.reg_shell.finditer(inp_ilg):
             ilg_group.append(match_.groupdict())
-        return convert_group
+        return converted_group
