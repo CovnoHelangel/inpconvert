@@ -15,8 +15,10 @@ class AnsiCodes:
         # as the class attributes but wrapped with the ANSI escape sequence
         for name in dir(self):
             if not name.startswith("_"):
-                value = getattr(self, name)
-                setattr(self, name, self.__CSI.format(code=value))
+                value = self.__CSI.format(
+                    code=getattr(self, name)
+                )
+                setattr(self, name, value)
 
 
 class AnsiFore(AnsiCodes):

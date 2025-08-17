@@ -6,6 +6,15 @@ from typing import Generator
 from .core import InpFormater
 
 
+__all__ = [
+    "AnsysProjectConverter",
+    "AnsysSpaceClaimConverter",
+    "AnsysLsDynaConverter",
+    "AbaqusConverter",
+    "AbaqusCAEConverter"
+]
+
+
 class AnsysProjectConverter(InpFormater):
     """
     The Ansys WorkBench(Mesh/Mechanical) output file is converted to the ZSoil input file.
@@ -19,15 +28,21 @@ class AnsysProjectConverter(InpFormater):
     reg_beam : re.Pattern[str]
         Type: Material | Class | int * 8 | Order | Node_Order * 2 (2 Elements) | Direction_Node_Order
     """
-    reg_node = re.compile(r"(?P<order>\d+)"
-                          r"(?P<coord>(?: +-?\d\.\d+E[+-]\d{2}){3})", re.I)
-    reg_block = re.compile(r"(?P<material>\d+) +\d+"
-                           r"(?P<id> +\d+){9}"
-                           r"(?P<nodes>(?:(?: +[1-9]\d*){4}){1,2})")
-    reg_beam = re.compile(r"(?<=\n) *(?P<material>\d+) +\d+"
-                          r"(?P<id> +\d+){9} +"
-                          r"(?P<nodes>\d+ +\d+) +"
-                          r"(?P<direct>\d+) *(?=\n|$)")
+    reg_node = re.compile(
+        r"(?P<order>\d+)"
+        r"(?P<coord>(?: +-?\d\.\d+E[+-]\d{2}){3})", re.I
+    )
+    reg_block = re.compile(
+        r"(?P<material>\d+) +\d+"
+        r"(?P<id> +\d+){9}"
+        r"(?P<nodes>(?:(?: +[1-9]\d*){4}){1,2})"
+    )
+    reg_beam = re.compile(
+        r"(?<=\n) *(?P<material>\d+) +\d+"
+        r"(?P<id> +\d+){9} +"
+        r"(?P<nodes>\d+ +\d+) +"
+        r"(?P<direct>\d+) *(?=\n|$)"
+    )
 
     def convert(self) -> dict[str, list[dict[str, str]]]:
         converted_group: dict[str, list[dict[str, str]]] = {
@@ -64,16 +79,22 @@ class AnsysSpaceClaimConverter(AnsysProjectConverter):
     reg_node : re.Pattern[str]
         Type: Order | int | X_Node | Y_Node | Z_Node (3D)
     """
-    reg_node = re.compile(r"(?P<order>\d+)(?: +\d+){2}"
-                          r"(?P<coord>(?: *-?\d\.\d+E[+-]\d{2}){3})", re.I)
-    reg_block = re.compile(r"(?:0 +(?P<material>\d+)|"
-                           r"(?P<class>\d+) +\d+)"
-                           r"(?P<id> +\d+){9}"
-                           r"(?P<nodes>(?:(?: +[1-9]\d*){4}){1,2})")
-    reg_beam = re.compile(r"(?<=\n) *0 +(?P<material>\d+)"
-                          r"(?P<id> +\d+){9} +"
-                          r"(?P<nodes>\d+ +\d+) +"
-                          r"(?P<direct>\d+) *(?=\n|$)")
+    reg_node = re.compile(
+        r"(?P<order>\d+)(?: +\d+){2}"
+        r"(?P<coord>(?: *-?\d\.\d+E[+-]\d{2}){3})", re.I
+    )
+    reg_block = re.compile(
+        r"(?:0 +(?P<material>\d+)|"
+        r"(?P<class>\d+) +\d+)"
+        r"(?P<id> +\d+){9}"
+        r"(?P<nodes>(?:(?: +[1-9]\d*){4}){1,2})"
+    )
+    reg_beam = re.compile(
+        r"(?<=\n) *0 +(?P<material>\d+)"
+        r"(?P<id> +\d+){9} +"
+        r"(?P<nodes>\d+ +\d+) +"
+        r"(?P<direct>\d+) *(?=\n|$)"
+    )
 
 
 class AnsysLsDynaConverter(AnsysProjectConverter):
@@ -81,11 +102,15 @@ class AnsysLsDynaConverter(AnsysProjectConverter):
     The Ansys LS-DYNA output file is converted to the ZSoil input file.
     """
     unit_scale: float | int = 1e-3
-    reg_node = re.compile(r"(?P<order>\d+)"
-                          r"(?P<coord>(?: +-?\d+\.\d+){3})")
-    reg_block = re.compile(r"(?P<id>\d+) +"
-                           r"(?P<material>\d+)\n +"
-                           r"(?P<nodes>[\d ]+)")
+    reg_node = re.compile(
+        r"(?P<order>\d+)"
+        r"(?P<coord>(?: +-?\d+\.\d+){3})"
+    )
+    reg_block = re.compile(
+        r"(?P<id>\d+) +"
+        r"(?P<material>\d+)\n +"
+        r"(?P<nodes>[\d ]+)"
+    )
 
     def convert(self) -> dict[str, list[dict[str, str]]]:
         converted_group: dict[str, list[dict[str, str]]] = {
@@ -112,10 +137,12 @@ class AbaqusConverter(InpFormater):
     """
     The Abaqus Standard output file is converted to the ZSoil input file.
     """
-    reg_node = re.compile(r"(?:\*NODE.*?\n"
-                          r"(?P<coords>.*?)|\*ELEMENT.*?(?:ELSET="
-                          r"(?P<material>.*?))?\n"
-                          r"(?P<blocks>.*?))(?=\n\*|$)", re.S | re.I)
+    reg_node = re.compile(
+        r"(?:\*NODE.*?\n"
+        r"(?P<coords>.*?)|\*ELEMENT.*?(?:ELSET="
+        r"(?P<material>.*?))?\n"
+        r"(?P<blocks>.*?))(?=\n\*|$)", re.S | re.I
+    )
 
     @staticmethod
     def _long_segment(long_text: str) -> Generator[list[str], ..., None]:
@@ -169,10 +196,12 @@ class AbaqusCAEConverter(AbaqusConverter):
     """
     The Abaqus CAE output file is converted to the ZSoil input file.
     """
-    reg_block = re.compile(r"\*Elset.*?elset="
-                           r"(?P<elset>.*?),.*?\n *"
-                           r"(?P<start>\d+).*?"
-                           r"(?P<end>\d+)", re.I)
+    reg_block = re.compile(
+        r"\*Elset.*?elset="
+        r"(?P<elset>.*?),.*?\n *"
+        r"(?P<start>\d+).*?"
+        r"(?P<end>\d+)", re.I
+    )
 
     def convert(self) -> dict[str, list[dict[str, str]]]:
         converted_group: dict[str, list[dict[str, str]]] = {

@@ -6,6 +6,9 @@ from pathlib import Path
 from typing import Callable
 
 
+__all__ = ["InpFormater"]
+
+
 class InpFormater:
     """
     **Base Class** *for* **ZSoil** *converter*
@@ -112,24 +115,32 @@ class InpFormater:
                     "0")
     __ilg_format = "{order} {id} {nodes} 1 1 1 {material} 0 0 0 0 1 0"
     # element regex
-    reg_node = re.compile(r"(?P<order>\d+)"
-                          r"(?P<coord>(?: *-?\d\.\d+E[+-]\d{2}){3}) +"
-                          r"(?P<layer>\d+) *(?=\n|$)", re.I)
-    reg_block = re.compile(r"(?P<order>\d+) +"
-                           r"(?P<id>\d+) +(?:B8|W6|Q4|T3)"
-                           r"(?P<nodes>(?:(?: +\d+){1,2}?){3,4})"
-                           r"(?P<material> +\d+){2,4}"
-                           r"(?: +\d+){5} *(?=\n|$)", re.I)
-    reg_beam = re.compile(r"(?P<order>\d+) +"
-                          r"(?P<id>\d+) +BEL2"
-                          r"(?P<nodes>(?: +\d+){2}) *\n.+\n *\d+"
-                          r"(?P<direct>.+)\n *"
-                          r"(?P<material>\d+)", re.I)
-    reg_shell = re.compile(r"(?P<order>\d+) +"
-                           r"(?P<id>\d+) +SX(?:Q4|T3)"
-                           r"(?P<nodes>(?: +\d+){3,4}?)"
-                           r"(?P<material> +\d+){4}"
-                           r"(?: +\d+){6} *(?=\n|$)", re.I)
+    reg_node = re.compile(
+        r"(?P<order>\d+)"
+        r"(?P<coord>(?: *-?\d\.\d+E[+-]\d{2}){3}) +"
+        r"(?P<layer>\d+) *(?=\n|$)", re.I
+    )
+    reg_block = re.compile(
+        r"(?P<order>\d+) +"
+        r"(?P<id>\d+) +(?:B8|W6|Q4|T3)"
+        r"(?P<nodes>(?:(?: +\d+){1,2}?){3,4})"
+        r"(?P<material> +\d+){2,4}"
+        r"(?: +\d+){5} *(?=\n|$)", re.I
+    )
+    reg_beam = re.compile(
+        r"(?P<order>\d+) +"
+        r"(?P<id>\d+) +BEL2"
+        r"(?P<nodes>(?: +\d+){2}) *\n.+\n *\d+"
+        r"(?P<direct>.+)\n *"
+        r"(?P<material>\d+)", re.I
+    )
+    reg_shell = re.compile(
+        r"(?P<order>\d+) +"
+        r"(?P<id>\d+) +SX(?:Q4|T3)"
+        r"(?P<nodes>(?: +\d+){3,4}?)"
+        r"(?P<material> +\d+){4}"
+        r"(?: +\d+){6} *(?=\n|$)", re.I
+    )
     # element type format
     nodes_type_format: dict[int, str] = {
         3: "T3 {}",
@@ -142,13 +153,15 @@ class InpFormater:
         4: "SXQ4 {}"
     }
 
-    def __init__(self,
-                 input_path: str | Path = None,
-                 output_path: str | Path = None,
-                 *,
-                 input_content: str = None,
-                 tmpl_path: str | Path = None,
-                 tmpl_content: str = None):
+    def __init__(
+            self,
+            input_path: str | Path | None = None,
+            output_path: str | Path | None = None,
+            *,
+            input_content: str | None = None,
+            tmpl_path: str | Path | None = None,
+            tmpl_content: str | None = None
+    ):
         _input_path: Path | None = (
             Path(input_path)
             if isinstance(input_path, str | Path)
@@ -230,7 +243,7 @@ class InpFormater:
         if isinstance(_content, str):
             self._inp_content = _content
 
-    def _decode(self, content: str | bytes | Path) -> str:
+    def _decode(self, content: str | bytes | Path) -> str | None:
         """
         Decode input content to string using specified encoding.
 
@@ -320,9 +333,10 @@ class InpFormater:
             nodes=element.format(nodes), **kwargs
         )
 
-    def __format_inp(self, keyword: str = None) -> (
-            Callable[..., str] | None
-    ):
+    def __format_inp(
+            self,
+            keyword: str | None = None
+    ) -> Callable[..., str] | None:
         """
         Matching "format function" according to module name.
 
@@ -350,13 +364,18 @@ class InpFormater:
         """
         The inp content format and substitution functions
         """
-        for keyword, inp_list in self.convert().items():
+        for keyword, inp_lines in self.convert().items():
             if format_inp := self.__format_inp(keyword=keyword):
-                inp_lines = (format_inp(**line) for line in inp_list)
-                self._inp_content = self._inp_content.replace(
-                    keyword, "\n".join((keyword, *inp_lines))
+                _inp_format_lines: list[str] = [keyword]
+                _inp_format_lines += (
+                    format_inp(**line) for line in inp_lines
                 )
-        self._inp_content = self.reg_format.sub(r"\g<1>", self._inp_content)
+                self._inp_content = self._inp_content.replace(
+                    keyword, "\n".join(_inp_format_lines)
+                )
+        self._inp_content: str = (
+            self.reg_format.sub(r"\g<1>", self._inp_content)
+        )
 
     def write(self):
         """
@@ -371,11 +390,13 @@ class InpFormater:
           + The parent path of the given path does not exist.
         """
         if self._output_path is None: return
-        if self._output_path.is_dir(): return
-        if not self._output_path.parent.is_dir(): return
-        self._output_path.write_text(data=self._inp_content,
-                                     encoding=self.encoding,
-                                     errors=self.errors)
+        if self._output_path.parent.is_dir():
+            if not self._output_path.is_dir():
+                self._output_path.write_text(
+                    data=self._inp_content,
+                    encoding=self.encoding,
+                    errors=self.errors
+                )
 
     def activate(self):
         """
@@ -403,18 +424,26 @@ class InpFormater:
             self.ibg: (ibg_group := []),
             self.ilg: (ilg_group := [])
         }
-        inp_ing, inp_temp = (self._input_content
-                             .rsplit(self.ing, 1)[-1]
-                             .split(self.__ing_end, 1))
-        inp_i0g, inp_temp = (inp_temp
-                             .rsplit(self.i0g, 1)[-1]
-                             .split(self.__i0g_end, 1))
-        inp_ibg, inp_temp = (inp_temp
-                             .rsplit(self.ibg, 1)[-1]
-                             .split(self.__ibg_end, 1))
-        inp_ilg, inp_temp = (inp_temp
-                             .rsplit(self.ilg, 1)[-1]
-                             .split(self.__ilg_end, 1))
+        inp_ing, inp_temp = (
+            self._input_content
+            .rsplit(self.ing, 1)[-1]
+            .split(self.__ing_end, 1)
+        )
+        inp_i0g, inp_temp = (
+            inp_temp
+            .rsplit(self.i0g, 1)[-1]
+            .split(self.__i0g_end, 1)
+        )
+        inp_ibg, inp_temp = (
+            inp_temp
+            .rsplit(self.ibg, 1)[-1]
+            .split(self.__ibg_end, 1)
+        )
+        inp_ilg, inp_temp = (
+            inp_temp
+            .rsplit(self.ilg, 1)[-1]
+            .split(self.__ilg_end, 1)
+        )
         for match_ in self.reg_node.finditer(inp_ing):
             ing_group.append(match_.groupdict())
         for match_ in self.reg_block.finditer(inp_i0g):

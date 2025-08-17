@@ -9,6 +9,12 @@ from ..templates import TMPL_PATH
 from ..utils.colors import Fore, Style
 
 
+__all__ = [
+    "ContinuumElement",
+    "AutoConverter"
+]
+
+
 class _CommonParameters:
     """
     Common Parameters from class ZSoilInpFormat and class ContinuumElement
@@ -111,11 +117,13 @@ class ContinuumElement(_CommonParameters):
         cls.reg_2D_block, cls._core.reg_block = cls._core.reg_block, cls.reg_2D_block
         cls.Dimension, cls.NextDimension = cls.NextDimension, cls.Dimension
 
-    def standardization(self,
-                        input_path: str | Path,
-                        output_path: str | Path = None,
-                        *,
-                        input_content: str = None):
+    def standardization(
+            self,
+            input_path: str | Path | None = None,
+            output_path: str | Path | None = None,
+            *,
+            input_content: str | None = None
+    ):
         """
         Standardize all Finite Element elements in the input file
 
@@ -134,15 +142,19 @@ class ContinuumElement(_CommonParameters):
             The ``.inp`` file's content, only character input is accepted.
             This parameter takes effect when parameter ``input_path`` is invalid.
         """
-        formater = InpFormater(input_path=input_path,
-                               output_path=output_path,
-                               input_content=input_content)
-        input_content = formater.input_content
-        if not input_content:
+        formater = InpFormater(
+            input_path=input_path,
+            output_path=output_path,
+            input_content=input_content
+        )
+        _input_content = formater.input_content
+        if not _input_content:
             return self._message_print("Empty Input Content")
-        inp_i0g = (input_content
-                   .rsplit(self._i0g, 1)[-1]
-                   .split(self._ibg, 1)[0])
+        inp_i0g: str = (
+            _input_content
+            .rsplit(self._i0g, 1)[-1]
+            .split(self._ibg, 1)[0]
+        )
         content_list: list[str] = []
         for match_ in self.reg_i0g.finditer(inp_i0g):
             groups = match_.groupdict()
@@ -153,7 +165,7 @@ class ContinuumElement(_CommonParameters):
             ):
                 line = line.replace(groups["part"], element)
             content_list.append(line)
-        formater.inp_content = input_content.replace(
+        formater.inp_content = _input_content.replace(
             inp_i0g.strip(), "\n".join(content_list)
         )
         formater.write()
@@ -247,11 +259,11 @@ class AutoConverter(ContinuumElement):
                       + Style.RESET_ALL)
     __table_format = (Style.BRIGHT
                       + Fore.RED + "| "
-                      + Fore.GREEN + "{{:>{}}}:"
+                      + Fore.GREEN + "{{order:>{order_len}}}:"
                       + Fore.RED + " | "
-                      + Fore.MAGENTA + "{{:^{}}}"
+                      + Fore.MAGENTA + "{{type_:^{type_len}}}"
                       + Fore.RED + " | "
-                      + Fore.BLUE + "{{:<{}}}"
+                      + Fore.BLUE + "{{option:<{option_len}}}"
                       + Fore.RED + " |"
                       + Style.RESET_ALL)
     __options_format = (Style.BRIGHT
@@ -272,24 +284,26 @@ class AutoConverter(ContinuumElement):
         "Change-Template": "Change the <Template-File> Path"
     }
 
-    def __init__(self,
-                 *data_paths: str | Path,
-                 root_path: str | Path = None,
-                 tmpl_path: str | Path = None,
-                 inp_normalize: bool = None):
+    def __init__(
+            self,
+            *data_paths: str | Path,
+            root_path: str | Path | None = None,
+            tmpl_path: str | Path | None = None,
+            inp_normalize: bool | None = None
+    ):
         self.__data_paths = self.__get_data_path(*data_paths)
         self.__root_path = self.__get_root_path(root_path=root_path)
         self.__tmpl_path = self.__get_tmpl_path(root_path=tmpl_path)
         self.inp_normalize: bool = bool(inp_normalize)
         self.__create_private_parameters()
 
-    def __call__(self, *paths: str | Path):
+    def __call__(self, *paths: str | Path | None):
         """
         Automatic selection Function
 
         Parameters
         ----------
-        paths : tuple[str | Path, ...]
+        paths : tuple[str | Path | None, ...]
             If it is empty, use self ``self.__options_command``;
             If ``type`` is ``list``, then pass all the params to ``self.MatchSuffix``
         """
@@ -322,8 +336,8 @@ class AutoConverter(ContinuumElement):
         self.__history_path_list = []
         self.__setting_options = self.__create_table_log(
                 command="Setting",
-                type_list=list(self.__setting_dict.keys()),
-                info_list=list(self.__setting_dict.values())
+                types=list(self.__setting_dict.keys()),
+                options=list(self.__setting_dict.values())
         )
         self.__activate_options_command_doc = "\n".join(
             line.strip() for line in
@@ -332,10 +346,12 @@ class AutoConverter(ContinuumElement):
         if self.__data_paths:
             self.__update_path()
 
-    def __create_table_log(self,
-                           command: str,
-                           type_list: list[str],
-                           info_list: list[str]) -> str:
+    def __create_table_log(
+            self,
+            command: str,
+            types: list[str],
+            options: list[str]
+    ) -> str:
         """
         Create a string for the table.
 
@@ -348,9 +364,9 @@ class AutoConverter(ContinuumElement):
         ----------
         command : str
             Name of the table.
-        type_list : list[str]
+        types : list[str]
             Type of table.
-        info_list : list[str]
+        options : list[str]
             Information of table.
 
         Examples
@@ -376,28 +392,28 @@ class AutoConverter(ContinuumElement):
         str
             String of table.
         """
-        groups: list[tuple[str, str]] = list(zip(type_list, info_list))
-        group_count: int = len(groups)
-        if not group_count:
+        groups_count: int = min(len(types), len(options))
+        if not groups_count:
             return Fore.RED + "Empty Option >>> " + Fore.RESET
-        len_suffix, len_stem = map(
-            max, zip(*(map(len, group) for group in groups))
+        formats: str = self.__table_format.format(
+            order_len=len(str(groups_count)),
+            type_len=max(map(len, types)),
+            option_len=max(map(len, options))
         )
-        formats = self.__table_format.format(
-            len(str(group_count)), len_suffix, len_stem
-        )
+        empty_line = formats.format(order="", type_="", option="")
         split_line_length: int = len(
-            self.reg_delete_escape.sub("", formats.format("", "", ""))
+            self.reg_delete_escape.sub("", empty_line)
         )
         options_log: str = "\n".join(
-            formats.format(order, *info)
-            for order, info in enumerate(groups, start=1)
+            formats.format(order=order, type_=type_, option=option)
+            for order, (type_, option)
+            in enumerate(zip(types, options), start=1)
         )
         return self.__options_format.format(
             command=command,
             split_line="+" * split_line_length,
             options=options_log,
-            count=group_count
+            count=groups_count
         )
 
     @staticmethod
@@ -417,7 +433,7 @@ class AutoConverter(ContinuumElement):
         )
 
     @staticmethod
-    def __get_data_path(*data_paths: str | Path) -> list[Path]:
+    def __get_data_path(*data_paths: str | Path | None) -> list[Path]:
         """
         Use to obtain the data-path for storing ``*.inp`` files.
 
@@ -431,7 +447,7 @@ class AutoConverter(ContinuumElement):
         list[Path]
             The list of data-path for storing ``*.inp`` files.
         """
-        _data_paths_set: set[Path] = set()
+        _valid_data_paths: set[Path] = set()
         for path in filter(None, data_paths):
             _path: Path | None = (
                 Path(path).absolute()
@@ -439,12 +455,12 @@ class AutoConverter(ContinuumElement):
                 else None
             )
             if _path and _path.exists():
-                _data_paths_set.add(
+                _valid_data_paths.add(
                     _path if _path.is_dir() else _path.parent
                 )
-        return list(_data_paths_set)
+        return list(_valid_data_paths)
 
-    def __get_root_path(self, root_path: str | Path = None) -> Path:
+    def __get_root_path(self, root_path: str | Path | None = None) -> Path:
         """
         Use to obtain the INP saving rootpath
 
@@ -521,8 +537,8 @@ class AutoConverter(ContinuumElement):
             self.__sort_by_make_time(sorting_list=path_list)
             options = self.__create_table_log(
                 command="TEMPLATE",
-                type_list=["TEMPLATE"] * path_list_length,
-                info_list=[path.name for path in path_list]
+                types=["TEMPLATE"] * path_list_length,
+                options=[path.name for path in path_list]
             )
             print(self.__title_format.format(title="TEMPLATE-SELECT"))
             while input_num := input(options).strip():
@@ -756,7 +772,7 @@ class AutoConverter(ContinuumElement):
                      + Fore.RED + "[All "
                      + Fore.YELLOW + "<INP>"
                      + Fore.RED + " Files List Has Traversed!]\n"
-                     + Fore.YELLOW + "Restart? (Y/N)>>> "
+                     + Fore.YELLOW + "Restart? (Y/[N])>>> "
                      + Style.RESET_ALL).strip().upper() != "Y": return
             self.__activate_setting_command("-RESET")
             self.__split_line_print()
@@ -769,8 +785,8 @@ class AutoConverter(ContinuumElement):
                 info_list.append(info)
             input_commands = input(
                 self.__create_table_log(command="INP",
-                                        type_list=type_list,
-                                        info_list=info_list)
+                                        types=type_list,
+                                        options=info_list)
             ).strip()
             self.__split_line_print()
             path_count = len(self.__activated_path_list)
