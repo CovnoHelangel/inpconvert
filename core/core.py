@@ -167,27 +167,50 @@ class InpFormater:
             if isinstance(input_path, str | Path)
             else None
         )
-        self._output_path: Path | None = (
-            Path(output_path)
-            if isinstance(output_path, str | Path)
-            else _input_path
+        self._output_path: Path | None = _input_path
+        self._input_content: str = self._default_content
+        self._inp_content: str = self._default_content
+        # Set Parameters (path or content)
+        self.output_path = output_path
+        self.input_content = (
+            Path(_input_path)
+            if isinstance(_input_path, Path)
+            else input_content
         )
+        self.inp_content = (
+            Path(tmpl_path)
+            if isinstance(tmpl_path, str | Path)
+            else tmpl_content
+        )
+
+    @property
+    def output_path(self) -> Path | None:
+        """
+        Get the output path
+
+        Returns
+        -------
+        Path | None
+            The output path.
+        """
+        return self._output_path
+
+    @output_path.setter
+    def output_path(self, output_path: str | Path | None):
+        """
+        Set the output path.
+        
+        Parameters
+        ----------
+        output_path : str | Path | None
+            The output path.
+        """
+        if isinstance(output_path, str | Path):
+            self._output_path = Path(output_path)
         if self._output_path is not None:
             self._output_path.absolute().parent.mkdir(
                 parents=True, exist_ok=True
             )
-        self._input_content: str = self._default_content
-        self._inp_content: str = self._default_content
-        self.input_content = _input_path
-        self.inp_content = (
-            Path(tmpl_path)
-            if isinstance(tmpl_path, str | Path)
-            else None
-        )
-        if self._input_content == self._default_content:
-            self.input_content = input_content
-        if self._inp_content == self._default_content:
-            self.inp_content = tmpl_content
 
     @property
     def input_content(self) -> str:
@@ -202,7 +225,10 @@ class InpFormater:
         return self._input_content
 
     @input_content.setter
-    def input_content(self, content: str | bytes | Path):
+    def input_content(
+            self,
+            content: str | bytes | Path | None
+    ):
         """
         Set the input content of ``INP``
 
@@ -229,7 +255,10 @@ class InpFormater:
         return self._inp_content
 
     @inp_content.setter
-    def inp_content(self, content: str | bytes | Path):
+    def inp_content(
+            self,
+            content: str | bytes | Path | None
+    ):
         """
         Set the converted content of ``INP``
 
@@ -243,13 +272,16 @@ class InpFormater:
         if isinstance(_content, str):
             self._inp_content = _content
 
-    def _decode(self, content: str | bytes | Path) -> str | None:
+    def _decode(
+            self,
+            content: str | bytes | Path | None
+    ) -> str | None:
         """
         Decode input content to string using specified encoding.
 
         Parameters
         ----------
-        content : str | bytes | Path
+        content : str | bytes | Path | None
             Input content to be decoded.
               - If `str`: returns directly
               - If `bytes`: decodes using class-defined encoding/error handling
@@ -389,7 +421,8 @@ class InpFormater:
           + The path is a folder;
           + The parent path of the given path does not exist.
         """
-        if self._output_path is None: return
+        if self._output_path is None:
+            return
         if self._output_path.parent.is_dir():
             if not self._output_path.is_dir():
                 self._output_path.write_text(

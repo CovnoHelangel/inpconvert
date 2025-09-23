@@ -3,6 +3,7 @@ Includes tools for making it easier to use or test functions
 """
 import re
 import time
+import inspect
 from pathlib import Path
 from ..core import *
 from ..templates import TMPL_PATH
@@ -100,7 +101,7 @@ class ContinuumElement(_CommonParameters):
         print(self._notice_format.format(msg=msg))
 
     @classmethod
-    def re_dimension(cls):
+    def exchange_dimension(cls):
         """
         Convert ZSoil's ``.inp`` files from 3D to 2D ".inp" format.
 
@@ -109,7 +110,7 @@ class ContinuumElement(_CommonParameters):
 
         Examples
         --------
-        >>> ContinuumElement.re_dimension()
+        >>> ContinuumElement.exchange_dimension()
         "ONLY 2D Mesh Convert"
         >>> ContinuumElement.Dimension
         "ONLY 2D Mesh Convert"
@@ -339,9 +340,8 @@ class AutoConverter(ContinuumElement):
                 types=list(self.__setting_dict.keys()),
                 options=list(self.__setting_dict.values())
         )
-        self.__activate_options_command_doc = "\n".join(
-            line.strip() for line in
-            self.__activate_options_command.__doc__.splitlines()
+        self.__activate_options_document = inspect.getdoc(
+            self.__activate_options_command
         )
         if self.__data_paths:
             self.__update_path()
@@ -655,14 +655,17 @@ class AutoConverter(ContinuumElement):
         add_path_list: list[Path] = []
         for root_path in self.__data_paths:
             for path in root_path.glob(self.inp_pattern_format):
-                if path in self.__history_path_list: continue
+                if path in self.__history_path_list:
+                    continue
                 elif path.is_file():
                     add_path_list.append(path)
         self.__sort_by_make_time(sorting_list=add_path_list)
         self.__activated_path_list: list[Path] = [
             *add_path_list,
-            *filter(self.__history_path_list.count,
-                    self.__activated_path_list)
+            *filter(
+                self.__history_path_list.count,
+                self.__activated_path_list
+            )
         ]
         self.__history_path_list += add_path_list
 
@@ -690,33 +693,44 @@ class AutoConverter(ContinuumElement):
             print(self.__title_format.format(title="INP-Setting"))
             if commands := input(self.__setting_options).strip():
                 self.__split_line_print()
-            else: return
+            else:
+                return
         for command in commands.split():
             match command.upper():
                 case "1" | "-H" | "-DOC" | "-HELP":
                     print(Style.BRIGHT
-                          + Fore.BLUE + f"\nDOC:\n{self.split_line}")
-                    print(self.__activate_options_command_doc)
+                          + Fore.MAGENTA + "\nHELP-DOCUMENT:"
+                          + Fore.YELLOW + f"\n{self.split_line}\n"
+                          + Fore.BLUE + self.__activate_options_document
+                          + Style.RESET_ALL)
                     input(Fore.BLACK + "<Press To Continue>"
                           + Style.RESET_ALL)
                 case "2" | "-R" | "-L" | "-RS" | "-RESET" as inputs:
                     if inputs == "-R":
-                        self._message_print(Fore.YELLOW + "<INP-List>"
-                                            + Fore.MAGENTA + " Refresh ...")
+                        self._message_print(
+                            Fore.YELLOW + "<INP-List>"
+                            + Fore.MAGENTA + " Refresh ..."
+                        )
                     else:
                         self.__history_path_list.clear()
-                        self._message_print(Fore.YELLOW + "<INP-List>"
-                                            + Fore.MAGENTA + " Reset ...")
+                        self._message_print(
+                            Fore.YELLOW + "<INP-List>"
+                            + Fore.MAGENTA + " Reset ..."
+                        )
                     self.__update_path()
                 case "3" | "-D" | "-CD" | "-COV":
-                    self.re_dimension()
-                    self._message_print(Fore.YELLOW + "COV-MOD |> "
-                                        + Fore.MAGENTA + self.Dimension)
+                    self.exchange_dimension()
+                    self._message_print(
+                        Fore.YELLOW + "COV-MOD |> "
+                        + Fore.MAGENTA + self.Dimension
+                    )
                 case "4" | "-S" | "-CM" | "-STD":
                     self.inp_normalize = not self.inp_normalize
                     inp_stat = "Strict" if self.inp_normalize else "Common"
-                    self._message_print(Fore.YELLOW + f"<{inp_stat}>"
-                                        + Fore.MAGENTA + " Mode ...")
+                    self._message_print(
+                        Fore.YELLOW + f"<{inp_stat}>"
+                        + Fore.MAGENTA + " Mode ..."
+                    )
                 case "5" | "-T" | "-CT" | "-TMPL":
                     self._message_print(
                         Fore.YELLOW + "Using-Template |> "
@@ -730,9 +744,11 @@ class AutoConverter(ContinuumElement):
                         + Fore.MAGENTA + f"<{self.__tmpl_path.name}>"
                     )
                 case inputs if inputs:
-                    self._message_print(Fore.RED + "Unrecognized "
-                                        + Fore.YELLOW + "<Command>"
-                                        + Fore.RED + "!")
+                    self._message_print(
+                        Fore.RED + "Unrecognized-Command |>"
+                        + Fore.YELLOW + f"<{inputs}>"
+                        + Fore.RED + "!"
+                    )
 
     def __activate_options_command(self):
         """
@@ -773,7 +789,8 @@ class AutoConverter(ContinuumElement):
                      + Fore.YELLOW + "<INP>"
                      + Fore.RED + " Files List Has Traversed!]\n"
                      + Fore.YELLOW + "Restart? (Y/[N])>>> "
-                     + Style.RESET_ALL).strip().upper() != "Y": return
+                     + Style.RESET_ALL).strip().upper() != "Y":
+                return
             self.__activate_setting_command("-RESET")
             self.__split_line_print()
         print(self.__title_format.format(title="INP-Convert"))
@@ -783,16 +800,17 @@ class AutoConverter(ContinuumElement):
                 info, type_, *_ = *path.stem.rsplit(".", 1), None
                 type_list.append(type_ or "-")
                 info_list.append(info)
-            input_commands = input(
-                self.__create_table_log(command="INP",
-                                        types=type_list,
-                                        options=info_list)
-            ).strip()
+            input_commands: str = input(
+                self.__create_table_log(
+                    command="INP", types=type_list, options=info_list
+                )
+            )
             self.__split_line_print()
             path_count = len(self.__activated_path_list)
-            for command in input_commands.split() if input_commands else "1":
+            for command in input_commands.split() or "1":
                 match int(command) if command.isdigit() else command.upper():
-                    case 0 | "-Q" | "QUIT" | "EXIT": return
+                    case 0 | "-Q" | "QUIT" | "EXIT":
+                        return
                     case str() as inputs if inputs.startswith("-"):
                         self.__activate_setting_command(
                             None if inputs == "-CMD" else inputs
@@ -805,9 +823,11 @@ class AutoConverter(ContinuumElement):
                             input_path=self.__activated_path_list[input_path]
                         )
                     case _:
-                        self._message_print("Invalid "
-                                            + Fore.YELLOW + "<Input>"
-                                            + Fore.RED + "!")
+                        self._message_print(
+                            "Invalid "
+                            + Fore.YELLOW + "<Input>"
+                            + Fore.RED + "!"
+                        )
                 self.__split_line_print()
             for order in sorted(using_order_group, reverse=True):
                 self.__activated_path_list.pop(order)
