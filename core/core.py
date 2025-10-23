@@ -41,7 +41,7 @@ class InpFormater:
     output_path : str | Path | None
         The Path of the output file.
         When this path is invalid, the path will be ``input_path``.
-    input_content : str | None
+    input_content : str | Path | None
         The ``.inp`` file's content, only character input is accepted.
         This parameter takes effect when parameter ``input_path`` is invalid.
     tmpl_path : str | Path | None
@@ -158,7 +158,7 @@ class InpFormater:
             input_path: str | Path | None = None,
             output_path: str | Path | None = None,
             *,
-            input_content: str | None = None,
+            input_content: str | Path | None = None,
             tmpl_path: str | Path | None = None,
             tmpl_content: str | None = None
     ):
@@ -174,10 +174,10 @@ class InpFormater:
         self.output_path = output_path
         self.input_content = (
             Path(_input_path)
-            if isinstance(_input_path, Path)
+            if isinstance(_input_path, str | Path)
             else input_content
         )
-        self.inp_content = (
+        self.inp_content: str | Path | None = (
             Path(tmpl_path)
             if isinstance(tmpl_path, str | Path)
             else tmpl_content
@@ -219,7 +219,7 @@ class InpFormater:
 
         Returns
         -------
-        str | None
+        str
             The input content of ``INP``.
         """
         return self._input_content
@@ -249,7 +249,7 @@ class InpFormater:
 
         Returns
         -------
-        str | None
+        str
             The converted content of ``INP``.
         """
         return self._inp_content

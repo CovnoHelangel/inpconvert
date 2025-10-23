@@ -2,7 +2,7 @@
 Convert the output files of other FE software to ZSoil input files
 """
 import re
-from typing import Generator
+from typing import Any, Generator
 from .core import InpFormater
 
 
@@ -145,7 +145,7 @@ class AbaqusConverter(InpFormater):
     )
 
     @staticmethod
-    def _long_segment(long_text: str) -> Generator[list[str], ..., None]:
+    def _long_segment(long_text: str) -> Generator[list[str], Any, None]:
         """
         Split long text into nodes group
 
@@ -156,7 +156,7 @@ class AbaqusConverter(InpFormater):
 
         Returns
         -------
-        Generator[list[str], ..., None]
+        Generator[list[str], Any, None]
             Nodes groups.
         """
         for line in filter(None, long_text.splitlines()):
@@ -167,7 +167,8 @@ class AbaqusConverter(InpFormater):
             self.ing: (ing_group := []),
             self.i0g: (i0g_group := [])
         }
-        material_dict, element_order = {}, 0
+        material_dict: dict[str, int] = {}
+        element_order: int = 0
         for match_ in self.reg_node.finditer(self._input_content):
             groups = match_.groupdict()
             if coords := groups["coords"]:
@@ -208,16 +209,20 @@ class AbaqusCAEConverter(AbaqusConverter):
             self.ing: (ing_group := []),
             self.i0g: (i0g_group := [])
         }
-        material_dict, element_order, order_list = {}, 0, [None]
+        material_dict: dict[str, int] = {}
+        order_list: list[str | None] = [None]
         for match_ in self.reg_block.finditer(self._input_content):
             groups = match_.groupdict()
             elset = groups["elset"]
             if elset not in material_dict:
                 order_list.append(elset)
-            order = order_list.index(elset)
-            start, end = map(int, map(groups.get, ("start", "end")))
-            material_dict |= {str(id_): order
-                              for id_ in map(str, range(start, end + 1))}
+            elset_order = order_list.index(elset)
+            start, end = map(int, (groups["start"], groups["end"]))
+            material_dict |= {
+                str(id_): elset_order
+                for id_ in map(str, range(start, end + 1))
+            }
+        element_order: int = 0
         for match_ in self.reg_node.finditer(self._input_content):
             groups = match_.groupdict()
             if coords := groups["coords"]:

@@ -454,7 +454,7 @@ class AutoConverter(ContinuumElement):
                 if isinstance(path, str | Path)
                 else None
             )
-            if _path and _path.exists():
+            if _path is not None and _path.exists():
                 _valid_data_paths.add(
                     _path if _path.is_dir() else _path.parent
                 )
@@ -576,7 +576,7 @@ class AutoConverter(ContinuumElement):
         input_path : str | Path | None
             The Path of the input file.
         """
-        _input_path: Path = (
+        _input_path: Path | None = (
             Path(input_path)
             if isinstance(input_path, str | Path)
             else None
@@ -605,7 +605,7 @@ class AutoConverter(ContinuumElement):
         match _input_path.name.lower().rsplit(".", 2):
             case _, "zsoil" | "zs" | "geo", "inp":
                 if self.inp_normalize:
-                    output_path.write_bytes(input_path.read_bytes())
+                    output_path.write_bytes(_input_path.read_bytes())
                 else:
                     InpFormater(**_kwargs)()
             case _, "mechdat" | "proj" | "prj", "inp" | "dat":
@@ -669,7 +669,7 @@ class AutoConverter(ContinuumElement):
         ]
         self.__history_path_list += add_path_list
 
-    def __activate_setting_command(self, *commands: str | int):
+    def __activate_setting_command(self, *commands: str | int | None):
         """
         About Setting
 
@@ -681,7 +681,7 @@ class AutoConverter(ContinuumElement):
 
         Parameters
         ----------
-        commands : str | int
+        commands : tuple[str | int | None, ...]
             - For specific functional descriptions, refer to
               "self.__activate_options_command";
             - Input the number of rows in the table and use the function
