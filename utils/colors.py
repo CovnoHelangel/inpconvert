@@ -1,6 +1,10 @@
 """
 This module generates ANSI character codes to printing colors to terminals.
 """
+__all__ = [
+    "Fore",
+    "Style"
+]
 
 
 class AnsiCodes:
@@ -10,9 +14,12 @@ class AnsiCodes:
     __CSI: str = "\033[{code}m"
 
     def __init__(self):
-        # the subclasses declare class attributes which are numbers.
-        # Upon instantiation, we define instance attributes, which are the same
-        # as the class attributes but wrapped with the ANSI escape sequence
+        self._create_ansi_codes()
+
+    def _create_ansi_codes(self):
+        """
+        Create instance attributes wrapped with the ANSI escape sequence
+        """
         for name in dir(self):
             if not name.startswith("_"):
                 value = self.__CSI.format(

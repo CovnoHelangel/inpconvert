@@ -4,6 +4,7 @@ Core of Conversion Function
 import re
 from pathlib import Path
 from typing import Callable
+from .._types import _CollectionsType
 
 
 __all__ = ["InpFormater"]
@@ -95,7 +96,7 @@ class InpFormater:
     """
     encoding: str = "gbk"
     errors: str = "replace"
-    reg_format = re.compile(r"(\s) +")
+    reg_format = re.compile(r"(?P<sep>\s) +")
     _default_content: str = ""
     # element line format
     ing: str = ".ing"   # Nodes
@@ -108,11 +109,13 @@ class InpFormater:
     __ilg_end: str = ".ilt"
     __ing_format = "{order} {coord} {layer}"
     __i0g_format = "{order} {id} {nodes} 1 {material} 0 0 0 0 0"
-    __ibg_format = ("{order} {id} BEL2 {nodes}\n"
-                    "0 0 0 0 0 0 0\n"
-                    "1 {direct}\n"
-                    "{material} 0 0 0 0 0\n"
-                    "0")
+    __ibg_format = (
+        "{order} {id} BEL2 {nodes}\n"
+        "0 0 0 0 0 0 0\n"
+        "1 {direct}\n"
+        "{material} 0 0 0 0 0\n"
+        "0"
+    )
     __ilg_format = "{order} {id} {nodes} 1 1 1 {material} 0 0 0 0 1 0"
     # element regex
     reg_node = re.compile(
@@ -361,9 +364,8 @@ class InpFormater:
         element = self.shell_type_format.get(
             len(nodes.split()), "SHELL <{}>"
         )
-        return self.__ilg_format.format(
-            nodes=element.format(nodes), **kwargs
-        )
+        kwargs |= {"nodes": element.format(nodes)}
+        return self.__ilg_format.format(**kwargs)
 
     def __format_inp(
             self,
@@ -398,15 +400,15 @@ class InpFormater:
         """
         for keyword, inp_lines in self.convert().items():
             if format_inp := self.__format_inp(keyword=keyword):
-                _inp_format_lines: list[str] = [keyword]
-                _inp_format_lines += (
+                _inp_format_lines: list[str] = [
                     format_inp(**line) for line in inp_lines
-                )
+                ]
+                _inp_format_lines.insert(0, keyword)
                 self._inp_content = self._inp_content.replace(
                     keyword, "\n".join(_inp_format_lines)
                 )
         self._inp_content: str = (
-            self.reg_format.sub(r"\g<1>", self._inp_content)
+            self.reg_format.sub(r"\g<sep>", self._inp_content)
         )
 
     def write(self):
@@ -438,7 +440,7 @@ class InpFormater:
         self._create_elements()
         self.write()
 
-    def convert(self) -> dict[str, list[dict[str, str]]]:
+    def convert(self) -> _CollectionsType:
         """
         Conversion Function
 
@@ -446,16 +448,16 @@ class InpFormater:
 
         Returns
         -------
-        dict[str, list[dict[str, str]]]
+        [_CollectionsType]
             ing: [{"order": order, "nodes": "x_node y_node z_node", "layer": layer}, ...]
             i0g: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
             ibg: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
         """
-        converted_group: dict[str, list[dict[str, str]]] = {
-            self.ing: (ing_group := []),
-            self.i0g: (i0g_group := []),
-            self.ibg: (ibg_group := []),
-            self.ilg: (ilg_group := [])
+        converted_collections: _CollectionsType = {
+            self.ing: (ing_collections := []),
+            self.i0g: (i0g_collections := []),
+            self.ibg: (ibg_collections := []),
+            self.ilg: (ilg_collections := [])
         }
         inp_ing, inp_temp = (
             self._input_content
@@ -478,11 +480,11 @@ class InpFormater:
             .split(self.__ilg_end, 1)
         )
         for match_ in self.reg_node.finditer(inp_ing):
-            ing_group.append(match_.groupdict())
+            ing_collections.append(match_.groupdict())
         for match_ in self.reg_block.finditer(inp_i0g):
-            i0g_group.append(match_.groupdict())
+            i0g_collections.append(match_.groupdict())
         for match_ in self.reg_beam.finditer(inp_ibg):
-            ibg_group.append(match_.groupdict())
+            ibg_collections.append(match_.groupdict())
         for match_ in self.reg_shell.finditer(inp_ilg):
-            ilg_group.append(match_.groupdict())
-        return converted_group
+            ilg_collections.append(match_.groupdict())
+        return converted_collections

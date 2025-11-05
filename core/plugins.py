@@ -4,6 +4,7 @@ Convert the output files of other FE software to ZSoil input files
 import re
 from typing import Any, Generator
 from .core import InpFormater
+from .._types import _CollectionsType
 
 
 __all__ = [
@@ -28,6 +29,7 @@ class AnsysProjectConverter(InpFormater):
     reg_beam : re.Pattern[str]
         Type: Material | Class | int * 8 | Order | Node_Order * 2 (2 Elements) | Direction_Node_Order
     """
+    __direct_nodes_format = "{nodes} {nodes}"
     reg_node = re.compile(
         r"(?P<order>\d+)"
         r"(?P<coord>(?: +-?\d\.\d+E[+-]\d{2}){3})", re.I
@@ -44,30 +46,34 @@ class AnsysProjectConverter(InpFormater):
         r"(?P<direct>\d+) *(?=\n|$)"
     )
 
-    def convert(self) -> dict[str, list[dict[str, str]]]:
-        converted_group: dict[str, list[dict[str, str]]] = {
-            self.ing: (ing_group := []),
-            self.i0g: (i0g_group := []),
-            self.ibg: (ibg_group := [])
+    def convert(self) -> _CollectionsType:
+        converted_collections: _CollectionsType = {
+            self.ing: (ing_collections := []),
+            self.i0g: (i0g_collections := []),
+            self.ibg: (ibg_collections := [])
         }
         for match_ in self.reg_node.finditer(self._input_content):
-            ing_group.append(match_.groupdict() | {"layer": "0"})
+            groups: dict[str, str] = match_.groupdict()
+            ing_collections.append(groups | {"layer": "0"})
         for order, match_ in enumerate(
                 self.reg_block.finditer(self._input_content), start=1
         ):
-            i0g_group.append(match_.groupdict() | {"order": order})
-        nodes_group = {nodes["order"]: nodes["coord"] for nodes in ing_group}
+            groups: dict[str, str] = match_.groupdict()
+            i0g_collections.append(groups | {"order": order})
+        nodes_collections: dict[str, str] = {
+            nodes["order"]: nodes["coord"] for nodes in ing_collections
+        }
         for order, match_ in enumerate(
                 self.reg_beam.finditer(self._input_content), start=1
         ):
             groups: dict[str, str] = match_.groupdict()
-            ibg_group.append(groups | {
-                "order": order,
-                "direct": "{direct} {direct}".format(
-                    direct=nodes_group.get(groups["direct"])
-                )
-            })
-        return converted_group
+            direct_nodes = self.__direct_nodes_format.format(
+                nodes=nodes_collections.get(groups["direct"])
+            )
+            ibg_collections.append(
+                groups | {"order": order, "direct": direct_nodes}
+            )
+        return converted_collections
 
 
 class AnsysSpaceClaimConverter(AnsysProjectConverter):
@@ -112,25 +118,28 @@ class AnsysLsDynaConverter(AnsysProjectConverter):
         r"(?P<nodes>[\d ]+)"
     )
 
-    def convert(self) -> dict[str, list[dict[str, str]]]:
-        converted_group: dict[str, list[dict[str, str]]] = {
-            self.ing: (ing_group := []),
-            self.i0g: (i0g_group := [])
+    def convert(self) -> _CollectionsType:
+        converted_collections: _CollectionsType = {
+            self.ing: (ing_collections := []),
+            self.i0g: (i0g_collections := [])
         }
         for match_ in self.reg_node.finditer(self._input_content):
             groups: dict[str, str] = match_.groupdict()
-            coord_group = (str(node * self.unit_scale)
-                           for node in map(float, groups["coord"].split()))
-            ing_group.append({
+            coord_collections: list[str] = [
+                str(node * self.unit_scale)
+                for node in map(float, groups["coord"].split())
+            ]
+            ing_collections.append({
                 "order": groups["order"],
-                "coord": " ".join(coord_group),
+                "coord": " ".join(coord_collections),
                 "layer": "0"
             })
         for order, match_ in enumerate(
                 self.reg_block.finditer(self._input_content), start=1
         ):
-            i0g_group.append(match_.groupdict() | {"order": order})
-        return converted_group
+            groups: dict[str, str] = match_.groupdict()
+            i0g_collections.append(groups | {"order": order})
+        return converted_collections
 
 
 class AbaqusConverter(InpFormater):
@@ -145,7 +154,9 @@ class AbaqusConverter(InpFormater):
     )
 
     @staticmethod
-    def _long_segment(long_text: str) -> Generator[list[str], Any, None]:
+    def _long_segment_split(long_text: str) -> (
+            Generator[list[str], Any, None]
+    ):
         """
         Split long text into nodes group
 
@@ -162,35 +173,35 @@ class AbaqusConverter(InpFormater):
         for line in filter(None, long_text.splitlines()):
             yield line.split(",")
 
-    def convert(self) -> dict[str, list[dict[str, str]]]:
-        converted_group: dict[str, list[dict[str, str]]] = {
-            self.ing: (ing_group := []),
-            self.i0g: (i0g_group := [])
+    def convert(self) -> _CollectionsType:
+        converted_collections: _CollectionsType = {
+            self.ing: (ing_collections := []),
+            self.i0g: (i0g_collections := [])
         }
         material_dict: dict[str, int] = {}
         element_order: int = 0
         for match_ in self.reg_node.finditer(self._input_content):
-            groups = match_.groupdict()
+            groups: dict[str, str] = match_.groupdict()
             if coords := groups["coords"]:
-                for order, *coord in self._long_segment(coords):
-                    ing_group.append({
+                for order, *coord in self._long_segment_split(coords):
+                    ing_collections.append({
                         "order": order,
                         "coord": " ".join(coord),
                         "layer": "0"
                     })
             elif blocks := groups["blocks"]:
-                material = groups["material"]
+                material: str = groups["material"]
                 if material not in material_dict:
                     material_dict |= {material: len(material_dict) + 1}
-                for id_, *nodes in self._long_segment(blocks):
+                for id_, *nodes in self._long_segment_split(blocks):
                     element_order += 1
-                    i0g_group.append({
+                    i0g_collections.append({
                         "order": element_order,
                         "id": id_,
                         "nodes": " ".join(nodes),
                         "material": material_dict[material]
                     })
-        return converted_group
+        return converted_collections
 
 
 class AbaqusCAEConverter(AbaqusConverter):
@@ -204,41 +215,40 @@ class AbaqusCAEConverter(AbaqusConverter):
         r"(?P<end>\d+)", re.I
     )
 
-    def convert(self) -> dict[str, list[dict[str, str]]]:
-        converted_group: dict[str, list[dict[str, str]]] = {
-            self.ing: (ing_group := []),
-            self.i0g: (i0g_group := [])
+    def convert(self) -> _CollectionsType:
+        converted_collections: _CollectionsType = {
+            self.ing: (ing_collections := []),
+            self.i0g: (i0g_collections := [])
         }
         material_dict: dict[str, int] = {}
         order_list: list[str | None] = [None]
         for match_ in self.reg_block.finditer(self._input_content):
-            groups = match_.groupdict()
-            elset = groups["elset"]
+            groups: dict[str, str] = match_.groupdict()
+            elset: str = groups["elset"]
             if elset not in material_dict:
                 order_list.append(elset)
             elset_order = order_list.index(elset)
-            start, end = map(int, (groups["start"], groups["end"]))
+            start, end = int(groups["start"]), int(groups["end"]) + 1
             material_dict |= {
-                str(id_): elset_order
-                for id_ in map(str, range(start, end + 1))
+                id_: elset_order for id_ in map(str, range(start, end))
             }
         element_order: int = 0
         for match_ in self.reg_node.finditer(self._input_content):
-            groups = match_.groupdict()
+            groups: dict[str, str] = match_.groupdict()
             if coords := groups["coords"]:
-                for order, *coord in self._long_segment(coords):
-                    ing_group.append({
+                for order, *coord in self._long_segment_split(coords):
+                    ing_collections.append({
                         "order": order,
                         "coord": " ".join(coord),
                         "layer": "0"
                     })
             elif blocks := groups["blocks"]:
-                for id_, *nodes in self._long_segment(blocks):
+                for id_, *nodes in self._long_segment_split(blocks):
                     element_order += 1
-                    i0g_group.append({
+                    i0g_collections.append({
                         "order": element_order,
                         "id": id_,
                         "nodes": " ".join(nodes),
                         "material": material_dict.get(id_.strip(), "0")
                     })
-        return converted_group
+        return converted_collections
