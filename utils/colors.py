@@ -22,10 +22,13 @@ class AnsiCodes:
         """
         for name in dir(self):
             if not name.startswith("_"):
-                value = self.__CSI.format(
-                    code=getattr(self, name)
+                setattr(
+                    self,
+                    name,
+                    self.__CSI.format(
+                        code=getattr(self, name)
+                    )
                 )
-                setattr(self, name, value)
 
 
 class AnsiFore(AnsiCodes):

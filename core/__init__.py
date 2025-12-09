@@ -1,5 +1,5 @@
 """
 Core
 """
-from .core import *
+from .parser import *
 from .plugins import *

@@ -31,7 +31,7 @@ class _CommonParameters:
     _ibg : str
         The flag of "ibg" in ZSoil's ``.inp`` file.
     """
-    _core = InpFormater
+    _core = InpParser
     encoding: str = _core.encoding
     errors: str = _core.errors
     _i0g: str = _core.i0g
@@ -143,7 +143,7 @@ class ContinuumElement(_CommonParameters):
             The ``.inp`` file's content, only character input is accepted.
             This parameter takes effect when parameter ``input_path`` is invalid.
         """
-        formater = InpFormater(
+        formater = InpParser(
             input_path=input_path,
             output_path=output_path,
             input_content=input_content
@@ -607,7 +607,7 @@ class AutoConverter(ContinuumElement):
                 if self.inp_normalize:
                     output_path.write_bytes(_input_path.read_bytes())
                 else:
-                    InpFormater(**_kwargs)()
+                    InpParser(**_kwargs)()
             case _, "mechdat" | "proj" | "prj", "inp" | "dat":
                 AnsysProjectConverter(**_kwargs)()
             case _, "scdoc" | "scdm" | "sc", "inp":
@@ -669,7 +669,7 @@ class AutoConverter(ContinuumElement):
         ]
         self.__history_path_list += add_path_list
 
-    def __activate_setting_command(self, *commands: str | int | None):
+    def __activate_setting_command(self, *commands: int | str | None):
         """
         About Setting
 
@@ -681,7 +681,7 @@ class AutoConverter(ContinuumElement):
 
         Parameters
         ----------
-        commands : tuple[str | int | None, ...]
+        commands : tuple[int | str | None, ...]
             - For specific functional descriptions, refer to
               "self.__activate_options_command";
             - Input the number of rows in the table and use the function

@@ -3,7 +3,7 @@ Convert the output files of other FE software to ZSoil input files
 """
 import re
 from typing import Any, Generator
-from .core import InpFormater
+from .parser import InpParser
 from .._types import _CollectionsType
 
 
@@ -16,7 +16,7 @@ __all__ = [
 ]
 
 
-class AnsysProjectConverter(InpFormater):
+class AnsysProjectConverter(InpParser):
     """
     The Ansys WorkBench(Mesh/Mechanical) output file is converted to the ZSoil input file.
 
@@ -142,7 +142,7 @@ class AnsysLsDynaConverter(AnsysProjectConverter):
         return converted_collections
 
 
-class AbaqusConverter(InpFormater):
+class AbaqusConverter(InpParser):
     """
     The Abaqus Standard output file is converted to the ZSoil input file.
     """

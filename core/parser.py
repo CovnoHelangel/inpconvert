@@ -7,10 +7,10 @@ from typing import Callable
 from .._types import _CollectionsType
 
 
-__all__ = ["InpFormater"]
+__all__ = ["InpParser"]
 
 
-class InpFormater:
+class InpParser:
     """
     **Base Class** *for* **ZSoil** *converter*
 
