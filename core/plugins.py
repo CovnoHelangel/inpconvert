@@ -22,24 +22,24 @@ class AnsysProjectConverter(InpParser):
 
     Attributes
     ----------
-    reg_node : re.Pattern[str]
+    regex_node : re.Pattern[str]
         Type: Order | int | X_Node | Y_Node | Z_Node (3D)
-    reg_block : re.Pattern[str]
+    regex_block : re.Pattern[str]
         Type: Material | Class | int * 8 | Order | Node_Order * 4/8 (4/8 Elements)
-    reg_beam : re.Pattern[str]
+    regex_beam : re.Pattern[str]
         Type: Material | Class | int * 8 | Order | Node_Order * 2 (2 Elements) | Direction_Node_Order
     """
     __direct_nodes_format = "{nodes} {nodes}"
-    reg_node = re.compile(
+    regex_node = re.compile(
         r"(?P<order>\d+)"
         r"(?P<coord>(?: +-?\d\.\d+E[+-]\d{2}){3})", re.I
     )
-    reg_block = re.compile(
+    regex_block = re.compile(
         r"(?P<material>\d+) +\d+"
         r"(?P<id> +\d+){9}"
         r"(?P<nodes>(?:(?: +[1-9]\d*){4}){1,2})"
     )
-    reg_beam = re.compile(
+    regex_beam = re.compile(
         r"(?<=\n) *(?P<material>\d+) +\d+"
         r"(?P<id> +\d+){9} +"
         r"(?P<nodes>\d+ +\d+) +"
@@ -52,11 +52,11 @@ class AnsysProjectConverter(InpParser):
             self.i0g: (i0g_collections := []),
             self.ibg: (ibg_collections := [])
         }
-        for match_ in self.reg_node.finditer(self._input_content):
+        for match_ in self.regex_node.finditer(self._input_content):
             groups: dict[str, str] = match_.groupdict()
             ing_collections.append(groups | {"layer": "0"})
         for order, match_ in enumerate(
-                self.reg_block.finditer(self._input_content), start=1
+                self.regex_block.finditer(self._input_content), start=1
         ):
             groups: dict[str, str] = match_.groupdict()
             i0g_collections.append(groups | {"order": order})
@@ -64,7 +64,7 @@ class AnsysProjectConverter(InpParser):
             nodes["order"]: nodes["coord"] for nodes in ing_collections
         }
         for order, match_ in enumerate(
-                self.reg_beam.finditer(self._input_content), start=1
+                self.regex_beam.finditer(self._input_content), start=1
         ):
             groups: dict[str, str] = match_.groupdict()
             direct_nodes = self.__direct_nodes_format.format(
@@ -82,20 +82,20 @@ class AnsysSpaceClaimConverter(AnsysProjectConverter):
 
     Attributes
     ----------
-    reg_node : re.Pattern[str]
+    regex_node : re.Pattern[str]
         Type: Order | int | X_Node | Y_Node | Z_Node (3D)
     """
-    reg_node = re.compile(
+    regex_node = re.compile(
         r"(?P<order>\d+)(?: +\d+){2}"
         r"(?P<coord>(?: *-?\d\.\d+E[+-]\d{2}){3})", re.I
     )
-    reg_block = re.compile(
+    regex_block = re.compile(
         r"(?:0 +(?P<material>\d+)|"
         r"(?P<class>\d+) +\d+)"
         r"(?P<id> +\d+){9}"
         r"(?P<nodes>(?:(?: +[1-9]\d*){4}){1,2})"
     )
-    reg_beam = re.compile(
+    regex_beam = re.compile(
         r"(?<=\n) *0 +(?P<material>\d+)"
         r"(?P<id> +\d+){9} +"
         r"(?P<nodes>\d+ +\d+) +"
@@ -108,11 +108,11 @@ class AnsysLsDynaConverter(AnsysProjectConverter):
     The Ansys LS-DYNA output file is converted to the ZSoil input file.
     """
     unit_scale: float | int = 1e-3
-    reg_node = re.compile(
+    regex_node = re.compile(
         r"(?P<order>\d+)"
         r"(?P<coord>(?: +-?\d+\.\d+){3})"
     )
-    reg_block = re.compile(
+    regex_block = re.compile(
         r"(?P<id>\d+) +"
         r"(?P<material>\d+)\n +"
         r"(?P<nodes>[\d ]+)"
@@ -123,7 +123,7 @@ class AnsysLsDynaConverter(AnsysProjectConverter):
             self.ing: (ing_collections := []),
             self.i0g: (i0g_collections := [])
         }
-        for match_ in self.reg_node.finditer(self._input_content):
+        for match_ in self.regex_node.finditer(self._input_content):
             groups: dict[str, str] = match_.groupdict()
             coord_collections: list[str] = [
                 str(node * self.unit_scale)
@@ -135,7 +135,7 @@ class AnsysLsDynaConverter(AnsysProjectConverter):
                 "layer": "0"
             })
         for order, match_ in enumerate(
-                self.reg_block.finditer(self._input_content), start=1
+                self.regex_block.finditer(self._input_content), start=1
         ):
             groups: dict[str, str] = match_.groupdict()
             i0g_collections.append(groups | {"order": order})
@@ -146,7 +146,7 @@ class AbaqusConverter(InpParser):
     """
     The Abaqus Standard output file is converted to the ZSoil input file.
     """
-    reg_node = re.compile(
+    regex_node = re.compile(
         r"(?:\*NODE.*?\n"
         r"(?P<coords>.*?)|\*ELEMENT.*?(?:ELSET="
         r"(?P<material>.*?))?\n"
@@ -180,7 +180,7 @@ class AbaqusConverter(InpParser):
         }
         material_dict: dict[str, int] = {}
         element_order: int = 0
-        for match_ in self.reg_node.finditer(self._input_content):
+        for match_ in self.regex_node.finditer(self._input_content):
             groups: dict[str, str] = match_.groupdict()
             if coords := groups["coords"]:
                 for order, *coord in self._long_segment_split(coords):
@@ -208,7 +208,7 @@ class AbaqusCAEConverter(AbaqusConverter):
     """
     The Abaqus CAE output file is converted to the ZSoil input file.
     """
-    reg_block = re.compile(
+    regex_block = re.compile(
         r"\*Elset.*?elset="
         r"(?P<elset>.*?),.*?\n *"
         r"(?P<start>\d+).*?"
@@ -222,7 +222,7 @@ class AbaqusCAEConverter(AbaqusConverter):
         }
         material_dict: dict[str, int] = {}
         order_list: list[str | None] = [None]
-        for match_ in self.reg_block.finditer(self._input_content):
+        for match_ in self.regex_block.finditer(self._input_content):
             groups: dict[str, str] = match_.groupdict()
             elset: str = groups["elset"]
             if elset not in material_dict:
@@ -233,7 +233,7 @@ class AbaqusCAEConverter(AbaqusConverter):
                 id_: elset_order for id_ in map(str, range(start, end))
             }
         element_order: int = 0
-        for match_ in self.reg_node.finditer(self._input_content):
+        for match_ in self.regex_node.finditer(self._input_content):
             groups: dict[str, str] = match_.groupdict()
             if coords := groups["coords"]:
                 for order, *coord in self._long_segment_split(coords):

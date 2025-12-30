@@ -52,7 +52,7 @@ class ContinuumElement(_CommonParameters):
 
     Attributes
     ----------
-    reg_i0g : re.Pattern[str]
+    regex_i0g : re.Pattern[str]
         Split the line into params dict. Regex for Standardization.
     _shape_mod : dict[int, dict[int, str]]
         Used to determine the type of element shape
@@ -70,15 +70,19 @@ class ContinuumElement(_CommonParameters):
                       + Style.RESET_ALL)
     Dimension = "[AUTO <2D/3D-Mesh> Convert]"
     NextDimension = "[ONLY <2D-Mesh> Convert]"
-    reg_2D_block = re.compile(r"(?P<order>\d+) +"
-                              r"(?P<id>\d+) +(?:B8|Q4)"
-                              r"(?P<nodes>(?: +\d+){4}).*"
-                              r"(?P<material>\d+)(?: +\d+){5}", re.I)
-    reg_i0g = re.compile(r"(?P<line>(?:\d+ +){2}"
-                         r"(?P<part>(?:B8|W6|Q4|T3)"
-                         r"(?P<nodes>(?:(?: +\d+){1,2}?){3,4})"
-                         r"(?P<setting>(?: +\d+){1,3}))"
-                         r"(?: +\d+){6}) *(?=\n|$)", re.I)
+    regex_2D_block = re.compile(
+        r"(?P<order>\d+) +"
+        r"(?P<id>\d+) +(?:B8|Q4)"
+        r"(?P<nodes>(?: +\d+){4}).*"
+        r"(?P<material>\d+)(?: +\d+){5}", re.I
+    )
+    regex_i0g = re.compile(
+        r"(?P<line>(?:\d+ +){2}"
+        r"(?P<part>(?:B8|W6|Q4|T3)"
+        r"(?P<nodes>(?:(?: +\d+){1,2}?){3,4})"
+        r"(?P<setting>(?: +\d+){1,3}))"
+        r"(?: +\d+){6}) *(?=\n|$)", re.I
+    )
     _shape_mod: dict[int, dict[int, str]] = {
         2: {3: "T3", 4: "Q4"},
         3: {6: "W6", 8: "B8"}
@@ -115,7 +119,7 @@ class ContinuumElement(_CommonParameters):
         >>> ContinuumElement.Dimension
         "ONLY 2D Mesh Convert"
         """
-        cls.reg_2D_block, cls._core.reg_block = cls._core.reg_block, cls.reg_2D_block
+        cls.regex_2D_block, cls._core.regex_block = cls._core.regex_block, cls.regex_2D_block
         cls.Dimension, cls.NextDimension = cls.NextDimension, cls.Dimension
 
     def standardization(
@@ -157,7 +161,7 @@ class ContinuumElement(_CommonParameters):
             .split(self._ibg, 1)[0]
         )
         content_list: list[str] = []
-        for match_ in self.reg_i0g.finditer(inp_i0g):
+        for match_ in self.regex_i0g.finditer(inp_i0g):
             groups = match_.groupdict()
             line = groups["line"]
             if element := self.__convert_element(
@@ -253,7 +257,7 @@ class AutoConverter(ContinuumElement):
     inp_pattern_format: str = "*.inp"
     tmpl_pattern_format: str = "*tmpl*.zsoil.inp"
     filename_format: str = "{name}@{flag}.zsoil.inp"
-    reg_delete_escape = re.compile(r"\x1b\[[;\d]+m")
+    regex_delete_escape = re.compile(r"\x1b\[[;\d]+m")
     __default_path: Path = Path().absolute()
     __title_format = (Style.BRIGHT
                       + Fore.RED + "\n<{title}> Script Running ..."
@@ -402,7 +406,7 @@ class AutoConverter(ContinuumElement):
         )
         empty_line = formats.format(order="", type_="", option="")
         split_line_length: int = len(
-            self.reg_delete_escape.sub("", empty_line)
+            self.regex_delete_escape.sub("", empty_line)
         )
         options_log: str = "\n".join(
             formats.format(order=order, type_=type_, option=option)

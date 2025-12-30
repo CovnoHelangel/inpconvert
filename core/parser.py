@@ -57,7 +57,7 @@ class InpParser:
         Encoding used when reading and writing text files.
     errors : str
         Error handling schemes. Default is ``"replace"``.
-    reg_format : re.Pattern[str]
+    regex_format : re.Pattern[str]
         Remove unnecessary line breaks and spaces from INP content.
     _default_content : str
         The default string content for the parameters
@@ -82,21 +82,21 @@ class InpParser:
         The format string of the information of the beam.
     __ilg_format : str
         The format string of the information of the shells.
-    reg_node : re.Pattern[str]
+    regex_node : re.Pattern[str]
         Type: Order | X_Node | Y_Node | Z_Node | layer
-    reg_block : re.Pattern[str]
+    regex_block : re.Pattern[str]
         Type: Order | ID | B8/W6/Q4/T3 | Node_Order * 8/6/4/3 (B8/W6/Q4/T3)
               | int * 3 | Material | ...
-    reg_beam : re.Pattern[str]
+    regex_beam : re.Pattern[str]
         Type: Order | ID | BEL2 | First_Node | Second_Node
               | int * 14 | Material | ...
-    reg_shell : re.Pattern[str]
+    regex_shell : re.Pattern[str]
         Type: Order | ID | SXQ4/SXT3 | Node_Order * 4/3 (SXQ4/SXT3)
               | int * 3 | Material | ...
     """
     encoding: str = "gbk"
     errors: str = "replace"
-    reg_format = re.compile(r"(?P<sep>\s) +")
+    regex_format = re.compile(r"(?P<sep>\s) +")
     _default_content: str = ""
     # element line format
     ing: str = ".ing"   # Nodes
@@ -118,26 +118,26 @@ class InpParser:
     )
     __ilg_format = "{order} {id} {nodes} 1 1 1 {material} 0 0 0 0 1 0"
     # element regex
-    reg_node = re.compile(
+    regex_node = re.compile(
         r"(?P<order>\d+)"
         r"(?P<coord>(?: *-?\d\.\d+E[+-]\d{2}){3}) +"
         r"(?P<layer>\d+) *(?=\n|$)", re.I
     )
-    reg_block = re.compile(
+    regex_block = re.compile(
         r"(?P<order>\d+) +"
         r"(?P<id>\d+) +(?:B8|W6|Q4|T3)"
         r"(?P<nodes>(?:(?: +\d+){1,2}?){3,4})"
         r"(?P<material> +\d+){2,4}"
         r"(?: +\d+){5} *(?=\n|$)", re.I
     )
-    reg_beam = re.compile(
+    regex_beam = re.compile(
         r"(?P<order>\d+) +"
         r"(?P<id>\d+) +BEL2"
         r"(?P<nodes>(?: +\d+){2}) *\n.+\n *\d+"
         r"(?P<direct>.+)\n *"
         r"(?P<material>\d+)", re.I
     )
-    reg_shell = re.compile(
+    regex_shell = re.compile(
         r"(?P<order>\d+) +"
         r"(?P<id>\d+) +SX(?:Q4|T3)"
         r"(?P<nodes>(?: +\d+){3,4}?)"
@@ -408,7 +408,7 @@ class InpParser:
                     keyword, "\n".join(_inp_format_lines)
                 )
         self._inp_content: str = (
-            self.reg_format.sub(r"\g<sep>", self._inp_content)
+            self.regex_format.sub(r"\g<sep>", self._inp_content)
         )
 
     def write(self):
@@ -479,12 +479,12 @@ class InpParser:
             .rsplit(self.ilg, 1)[-1]
             .split(self.__ilg_end, 1)
         )
-        for match_ in self.reg_node.finditer(inp_ing):
+        for match_ in self.regex_node.finditer(inp_ing):
             ing_collections.append(match_.groupdict())
-        for match_ in self.reg_block.finditer(inp_i0g):
+        for match_ in self.regex_block.finditer(inp_i0g):
             i0g_collections.append(match_.groupdict())
-        for match_ in self.reg_beam.finditer(inp_ibg):
+        for match_ in self.regex_beam.finditer(inp_ibg):
             ibg_collections.append(match_.groupdict())
-        for match_ in self.reg_shell.finditer(inp_ilg):
+        for match_ in self.regex_shell.finditer(inp_ilg):
             ilg_collections.append(match_.groupdict())
         return converted_collections
