@@ -154,7 +154,8 @@ class ContinuumElement(_CommonParameters):
         )
         _input_content = formater.input_content
         if not _input_content:
-            return self._message_print("Empty Input Content")
+            self._message_print("Empty Input Content")
+            return
         inp_i0g: str = (
             _input_content
             .rsplit(self._i0g, 1)[-1]
@@ -200,6 +201,8 @@ class ContinuumElement(_CommonParameters):
         if shape := self._shape_mod[dimension].get(set_count):
             count = self._setting_count.get(set_count, 0)
             return " ".join((shape, *nodes_set, *setting.split()[:count]))
+        else:
+            return None
 
 
 class AutoConverter(ContinuumElement):
@@ -586,15 +589,17 @@ class AutoConverter(ContinuumElement):
             else None
         )
         if _input_path is None:
-            return self._message_print(
+            self._message_print(
                 "Unrecognized Input Path Type!"
             )
+            return
         if not _input_path.is_file():
             self._message_print("INP File Not Exist!")
-            return print(Style.BRIGHT
-                         + Fore.RED + "Path: "
-                         + Fore.MAGENTA + f"<{_input_path}>"
-                         + Style.RESET_ALL)
+            print(Style.BRIGHT
+                  + Fore.RED + "Path: "
+                  + Fore.MAGENTA + f"<{_input_path}>"
+                  + Style.RESET_ALL)
+            return
         time_start = time.time()
         filename = self.filename_format.format(
             name=_input_path.stem,
@@ -624,16 +629,18 @@ class AutoConverter(ContinuumElement):
                 AbaqusCAEConverter(**_kwargs)()
             case _, _class, "inp" | "dat":
                 self._message_print("Unrecognized INP Class!")
-                return print(Style.BRIGHT
-                             + Fore.RED + "Class: "
-                             + Fore.MAGENTA + f"<{_class}>"
-                             + Style.RESET_ALL)
+                print(Style.BRIGHT
+                      + Fore.RED + "Class: "
+                      + Fore.MAGENTA + f"<{_class}>"
+                      + Style.RESET_ALL)
+                return
             case _:
                 self._message_print("Unrecognized Suffixes!")
-                return print(Style.BRIGHT
-                             + Fore.RED + "Path: "
-                             + Fore.MAGENTA + f"<{_input_path}>"
-                             + Style.RESET_ALL)
+                print(Style.BRIGHT
+                      + Fore.RED + "Path: "
+                      + Fore.MAGENTA + f"<{_input_path}>"
+                      + Style.RESET_ALL)
+                return
         if self.inp_normalize:
             self.standardization(input_path=output_path)
         print(Style.BRIGHT

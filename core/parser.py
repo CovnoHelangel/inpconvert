@@ -305,6 +305,8 @@ class InpParser:
                 return _filepath.read_text(
                     encoding=self.encoding, errors=self.errors
                 )
+            case _:
+                return None
 
     def __call__(self):
         """
@@ -393,6 +395,8 @@ class InpParser:
                 return self.__ibg_format.format
             case self.ilg:
                 return self.__ilg_format_expend
+            case _:
+                return None
 
     def _create_elements(self):
         """
