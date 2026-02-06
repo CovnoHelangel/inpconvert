@@ -47,33 +47,33 @@ class AnsysProjectConverter(InpParser):
     )
 
     def convert(self) -> _CollectionsType:
-        converted_collections: _CollectionsType = {
-            self.ing: (ing_collections := []),
-            self.i0g: (i0g_collections := []),
-            self.ibg: (ibg_collections := [])
+        converted_collection: _CollectionsType = {
+            self.ing: (ing_collection := []),
+            self.i0g: (i0g_collection := []),
+            self.ibg: (ibg_collection := [])
         }
         for match_ in self.regex_node.finditer(self._input_content):
             groups: dict[str, str] = match_.groupdict()
-            ing_collections.append(groups | {"layer": "0"})
+            ing_collection.append(groups | {"layer": "0"})
         for order, match_ in enumerate(
                 self.regex_block.finditer(self._input_content), start=1
         ):
             groups: dict[str, str] = match_.groupdict()
-            i0g_collections.append(groups | {"order": order})
-        nodes_collections: dict[str, str] = {
-            nodes["order"]: nodes["coord"] for nodes in ing_collections
+            i0g_collection.append(groups | {"order": order})
+        nodes_collection: dict[str, str] = {
+            nodes["order"]: nodes["coord"] for nodes in ing_collection
         }
         for order, match_ in enumerate(
                 self.regex_beam.finditer(self._input_content), start=1
         ):
             groups: dict[str, str] = match_.groupdict()
             direct_nodes = self.__direct_nodes_format.format(
-                nodes=nodes_collections.get(groups["direct"])
+                nodes=nodes_collection.get(groups["direct"])
             )
-            ibg_collections.append(
+            ibg_collection.append(
                 groups | {"order": order, "direct": direct_nodes}
             )
-        return converted_collections
+        return converted_collection
 
 
 class AnsysSpaceClaimConverter(AnsysProjectConverter):
@@ -119,27 +119,28 @@ class AnsysLsDynaConverter(AnsysProjectConverter):
     )
 
     def convert(self) -> _CollectionsType:
-        converted_collections: _CollectionsType = {
-            self.ing: (ing_collections := []),
-            self.i0g: (i0g_collections := [])
+        converted_collection: _CollectionsType = {
+            self.ing: (ing_collection := []),
+            self.i0g: (i0g_collection := [])
         }
         for match_ in self.regex_node.finditer(self._input_content):
             groups: dict[str, str] = match_.groupdict()
-            coord_collections: list[str] = [
+            coord_collection: list[str] = [
                 str(node * self.unit_scale)
                 for node in map(float, groups["coord"].split())
             ]
-            ing_collections.append({
+            ing_collection.append({
                 "order": groups["order"],
-                "coord": " ".join(coord_collections),
+                "coord": " ".join(coord_collection),
                 "layer": "0"
             })
         for order, match_ in enumerate(
-                self.regex_block.finditer(self._input_content), start=1
+                self.regex_block.finditer(self._input_content),
+                start=1
         ):
             groups: dict[str, str] = match_.groupdict()
-            i0g_collections.append(groups | {"order": order})
-        return converted_collections
+            i0g_collection.append(groups | {"order": order})
+        return converted_collection
 
 
 class AbaqusConverter(InpParser):
@@ -174,9 +175,9 @@ class AbaqusConverter(InpParser):
             yield line.split(",")
 
     def convert(self) -> _CollectionsType:
-        converted_collections: _CollectionsType = {
-            self.ing: (ing_collections := []),
-            self.i0g: (i0g_collections := [])
+        converted_collection: _CollectionsType = {
+            self.ing: (ing_collection := []),
+            self.i0g: (i0g_collection := [])
         }
         material_dict: dict[str, int] = {}
         element_order: int = 0
@@ -184,7 +185,7 @@ class AbaqusConverter(InpParser):
             groups: dict[str, str] = match_.groupdict()
             if coords := groups["coords"]:
                 for order, *coord in self._long_segment_split(coords):
-                    ing_collections.append({
+                    ing_collection.append({
                         "order": order,
                         "coord": " ".join(coord),
                         "layer": "0"
@@ -195,13 +196,13 @@ class AbaqusConverter(InpParser):
                     material_dict |= {material: len(material_dict) + 1}
                 for id_, *nodes in self._long_segment_split(blocks):
                     element_order += 1
-                    i0g_collections.append({
+                    i0g_collection.append({
                         "order": element_order,
                         "id": id_,
                         "nodes": " ".join(nodes),
                         "material": material_dict[material]
                     })
-        return converted_collections
+        return converted_collection
 
 
 class AbaqusCAEConverter(AbaqusConverter):
@@ -216,9 +217,9 @@ class AbaqusCAEConverter(AbaqusConverter):
     )
 
     def convert(self) -> _CollectionsType:
-        converted_collections: _CollectionsType = {
-            self.ing: (ing_collections := []),
-            self.i0g: (i0g_collections := [])
+        converted_collection: _CollectionsType = {
+            self.ing: (ing_collection := []),
+            self.i0g: (i0g_collection := [])
         }
         material_dict: dict[str, int] = {}
         order_list: list[str | None] = [None]
@@ -237,7 +238,7 @@ class AbaqusCAEConverter(AbaqusConverter):
             groups: dict[str, str] = match_.groupdict()
             if coords := groups["coords"]:
                 for order, *coord in self._long_segment_split(coords):
-                    ing_collections.append({
+                    ing_collection.append({
                         "order": order,
                         "coord": " ".join(coord),
                         "layer": "0"
@@ -245,10 +246,10 @@ class AbaqusCAEConverter(AbaqusConverter):
             elif blocks := groups["blocks"]:
                 for id_, *nodes in self._long_segment_split(blocks):
                     element_order += 1
-                    i0g_collections.append({
+                    i0g_collection.append({
                         "order": element_order,
                         "id": id_,
                         "nodes": " ".join(nodes),
                         "material": material_dict.get(id_.strip(), "0")
                     })
-        return converted_collections
+        return converted_collection

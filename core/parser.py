@@ -107,16 +107,16 @@ class InpParser:
     __i0g_end: str = ".ibg"
     __ibg_end: str = ".ijg"
     __ilg_end: str = ".ilt"
-    __ing_format = "{order} {coord} {layer}"
-    __i0g_format = "{order} {id} {nodes} 1 {material} 0 0 0 0 0"
-    __ibg_format = (
+    __ing_format: str = "{order} {coord} {layer}"
+    __i0g_format: str = "{order} {id} {nodes} 1 {material} 0 0 0 0 0"
+    __ibg_format: str = (
         "{order} {id} BEL2 {nodes}\n"
         "0 0 0 0 0 0 0\n"
         "1 {direct}\n"
         "{material} 0 0 0 0 0\n"
         "0"
     )
-    __ilg_format = "{order} {id} {nodes} 1 1 1 {material} 0 0 0 0 1 0"
+    __ilg_format: str = "{order} {id} {nodes} 1 1 1 {material} 0 0 0 0 1 0"
     # element regex
     regex_node = re.compile(
         r"(?P<order>\d+)"
@@ -437,13 +437,6 @@ class InpParser:
                     errors=self.errors
                 )
 
-    def activate(self):
-        """
-        Running the elements format and saving result.
-        """
-        self._create_elements()
-        self.write()
-
     def convert(self) -> _CollectionsType:
         """
         Conversion Function
@@ -457,11 +450,11 @@ class InpParser:
             i0g: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
             ibg: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
         """
-        converted_collections: _CollectionsType = {
-            self.ing: (ing_collections := []),
-            self.i0g: (i0g_collections := []),
-            self.ibg: (ibg_collections := []),
-            self.ilg: (ilg_collections := [])
+        converted_collection: _CollectionsType = {
+            self.ing: (ing_collection := []),
+            self.i0g: (i0g_collection := []),
+            self.ibg: (ibg_collection := []),
+            self.ilg: (ilg_collection := [])
         }
         inp_ing, inp_temp = (
             self._input_content
@@ -484,11 +477,18 @@ class InpParser:
             .split(self.__ilg_end, 1)
         )
         for match_ in self.regex_node.finditer(inp_ing):
-            ing_collections.append(match_.groupdict())
+            ing_collection.append(match_.groupdict())
         for match_ in self.regex_block.finditer(inp_i0g):
-            i0g_collections.append(match_.groupdict())
+            i0g_collection.append(match_.groupdict())
         for match_ in self.regex_beam.finditer(inp_ibg):
-            ibg_collections.append(match_.groupdict())
+            ibg_collection.append(match_.groupdict())
         for match_ in self.regex_shell.finditer(inp_ilg):
-            ilg_collections.append(match_.groupdict())
-        return converted_collections
+            ilg_collection.append(match_.groupdict())
+        return converted_collection
+
+    def activate(self):
+        """
+        Running the elements format and saving result.
+        """
+        self._create_elements()
+        self.write()
