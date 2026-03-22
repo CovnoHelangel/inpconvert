@@ -2,9 +2,9 @@
 Includes tools for making it easier to use or test functions
 """
 import re
-import time
 import inspect
 from pathlib import Path
+from datetime import datetime
 from ..core import *
 from ..templates import TMPL_PATH
 from ..utils.colors import Fore, Style
@@ -261,7 +261,7 @@ class AutoConverter(ContinuumElement):
     tmpl_pattern_format: str = "*tmpl*.zsoil.inp"
     filename_format: str = "{name}@{flag}.zsoil.inp"
     regex_delete_escape = re.compile(r"\x1b\[[;\d]+m")
-    __default_path: Path = Path().absolute()
+    __default_path: Path = Path().resolve()
     __title_format = (Style.BRIGHT
                       + Fore.RED + "\n<{title}> Script Running ..."
                       + Style.RESET_ALL)
@@ -457,7 +457,7 @@ class AutoConverter(ContinuumElement):
         _valid_data_paths: set[Path] = set()
         for path in filter(None, data_paths):
             _path: Path | None = (
-                Path(path).absolute()
+                Path(path).resolve()
                 if isinstance(path, str | Path)
                 else None
             )
@@ -490,7 +490,7 @@ class AutoConverter(ContinuumElement):
         if _root_path.is_dir():
             return _root_path
         elif _root_path.is_file():
-            return _root_path.absolute().parent
+            return _root_path.resolve().parent
         return self.__default_path
 
     def __get_tmpl_path(self, root_path: str | Path = None) -> Path:
@@ -600,10 +600,10 @@ class AutoConverter(ContinuumElement):
                   + Fore.MAGENTA + f"<{_input_path}>"
                   + Style.RESET_ALL)
             return
-        time_start = time.time()
+        datetime_start = datetime.now()
         filename = self.filename_format.format(
             name=_input_path.stem,
-            flag=time.strftime(self.time_format, time.localtime())
+            flag=datetime_start.strftime(format=self.time_format)
         )
         output_path = self.__root_path / filename
         _kwargs: dict[str, str | Path] = {
@@ -643,9 +643,10 @@ class AutoConverter(ContinuumElement):
                 return
         if self.inp_normalize:
             self.standardization(input_path=output_path)
+        elapsed = datetime.now() - datetime_start
         print(Style.BRIGHT
               + Fore.GREEN + "Consumes Times: "
-              + Fore.RED + f"{time.time() - time_start:.2f}"
+              + Fore.RED + f"{elapsed.total_seconds():.2f}"
               + Fore.GREEN + " s\nINP FileName: "
               + Fore.MAGENTA + f"<{_input_path}>"
               + Style.RESET_ALL)

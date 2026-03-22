@@ -211,7 +211,7 @@ class InpParser:
         if isinstance(output_path, str | Path):
             self._output_path = Path(output_path)
         if self._output_path is not None:
-            self._output_path.absolute().parent.mkdir(
+            self._output_path.resolve().parent.mkdir(
                 parents=True, exist_ok=True
             )
 
