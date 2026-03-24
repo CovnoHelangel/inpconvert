@@ -59,7 +59,7 @@ class InpParser:
         Error handling schemes. Default is ``"replace"``.
     regex_format : re.Pattern[str]
         Remove unnecessary line breaks and spaces from INP content.
-    _default_content : str
+    __initial_content : str
         The default string content for the parameters
         ``self._input_content`` and ``self._inp_content``.
     ing : str
@@ -97,7 +97,7 @@ class InpParser:
     encoding: str = "gbk"
     errors: str = "replace"
     regex_format = re.compile(r"(?P<sep>\s) +")
-    _default_content: str = ""
+    __initial_content: str = ""
     # element line format
     ing: str = ".ing"   # Nodes
     i0g: str = ".i0g"   # Element
@@ -145,15 +145,17 @@ class InpParser:
         r"(?: +\d+){6} *(?=\n|$)", re.I
     )
     # element type format
+    nodes_type_replace: str = "NODES <{nodes}>"
     nodes_type_format: dict[int, str] = {
-        3: "T3 {}",
-        4: "Q4 {} 1",
-        6: "W6 {} 1 1",
-        8: "B8 {} 1 1"
+        3: "T3 {nodes}",
+        4: "Q4 {nodes} 1",
+        6: "W6 {nodes} 1 1",
+        8: "B8 {nodes} 1 1"
     }
+    shell_type_replace: str = "SHELL <{nodes}>"
     shell_type_format: dict[int, str] = {
-        3: "SXT3 {}",
-        4: "SXQ4 {}"
+        3: "SXT3 {nodes}",
+        4: "SXQ4 {nodes}"
     }
 
     def __init__(
@@ -165,22 +167,22 @@ class InpParser:
             tmpl_path: str | Path | None = None,
             tmpl_content: str | None = None
     ):
-        _input_path: Path | None = (
+        _primary_path: Path | None = (
             Path(input_path)
             if isinstance(input_path, str | Path)
             else None
         )
-        self._output_path: Path | None = _input_path
-        self._input_content: str = self._default_content
-        self._inp_content: str = self._default_content
+        self._output_path: Path | None = _primary_path
+        self._input_content: str = self.__initial_content
+        self._inp_content: str = self.__initial_content
         # Set Parameters (path or content)
         self.output_path = output_path
         self.input_content = (
-            Path(_input_path)
-            if isinstance(_input_path, str | Path)
+            Path(_primary_path)
+            if isinstance(_primary_path, str | Path)
             else input_content
         )
-        self.inp_content: str | Path | None = (
+        self.inp_content = (
             Path(tmpl_path)
             if isinstance(tmpl_path, str | Path)
             else tmpl_content
@@ -243,7 +245,7 @@ class InpParser:
         """
         _content = self._decode(content=content)
         if isinstance(_content, str):
-            self._input_content = _content
+            self._input_content: str = _content
 
     @property
     def inp_content(self) -> str:
@@ -273,7 +275,7 @@ class InpParser:
         """
         _content = self._decode(content=content)
         if isinstance(_content, str):
-            self._inp_content = _content
+            self._inp_content: str = _content
 
     def _decode(
             self,
@@ -340,11 +342,11 @@ class InpParser:
         str
             Element dimensionality formatting line.
         """
-        element = self.nodes_type_format.get(
-            len(nodes.split()), "NODES <{}>"
+        element: str = self.nodes_type_format.get(
+            len(nodes.split()), self.nodes_type_replace
         )
         return self.__i0g_format.format(
-            nodes=element.format(nodes), **kwargs
+            nodes=element.format(nodes=nodes), **kwargs
         )
 
     def __ilg_format_expend(self, *, nodes: str, **kwargs: str) -> str:
@@ -363,10 +365,10 @@ class InpParser:
         str
             Shell's dimensionality formatting line.
         """
-        element = self.shell_type_format.get(
-            len(nodes.split()), "SHELL <{}>"
+        element: str = self.shell_type_format.get(
+            len(nodes.split()), self.shell_type_replace
         )
-        kwargs |= {"nodes": element.format(nodes)}
+        kwargs |= {"nodes": element.format(nodes=nodes)}
         return self.__ilg_format.format(**kwargs)
 
     def __format_inp(

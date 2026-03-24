@@ -261,7 +261,7 @@ class AutoConverter(ContinuumElement):
     tmpl_pattern_format: str = "*tmpl*.zsoil.inp"
     filename_format: str = "{name}@{flag}.zsoil.inp"
     regex_delete_escape = re.compile(r"\x1b\[[;\d]+m")
-    __default_path: Path = Path().resolve()
+    __initial_path: Path = Path().resolve()
     __title_format = (Style.BRIGHT
                       + Fore.RED + "\n<{title}> Script Running ..."
                       + Style.RESET_ALL)
@@ -485,13 +485,13 @@ class AutoConverter(ContinuumElement):
         _root_path: Path = (
             Path(root_path)
             if isinstance(root_path, str | Path)
-            else self.__default_path
+            else self.__initial_path
         )
         if _root_path.is_dir():
             return _root_path
         elif _root_path.is_file():
             return _root_path.resolve().parent
-        return self.__default_path
+        return self.__initial_path
 
     def __get_tmpl_path(self, root_path: str | Path = None) -> Path:
         """
@@ -554,7 +554,7 @@ class AutoConverter(ContinuumElement):
                     return path_list[num - 1]
                 self._message_print("Invalid " + Fore.MAGENTA + "<Input>")
             self._message_print("Using First " + Fore.MAGENTA + "<Path>")
-        return path_list[0] if path_list_length else self.__default_path
+        return path_list[0] if path_list_length else self.__initial_path
 
     def __split_line_print(self):
         """
