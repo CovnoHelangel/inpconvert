@@ -6,7 +6,7 @@ import inspect
 from pathlib import Path
 from datetime import datetime
 from ..core import *
-from ..templates import TMPL_PATH
+from ..templates import TMPL_ROOT_PATH
 from ..utils.colors import Fore, Style
 
 
@@ -530,12 +530,12 @@ class AutoConverter(ContinuumElement):
         _root_path: Path = (
             Path(root_path)
             if isinstance(root_path, str | Path)
-            else TMPL_PATH
+            else TMPL_ROOT_PATH
         )
         if _root_path.is_file():
             return _root_path
         if not _root_path.is_dir():
-            _root_path = TMPL_PATH
+            _root_path = TMPL_ROOT_PATH
         path_list: list[Path] = []
         for path in _root_path.rglob(self.tmpl_pattern_format):
             if path.is_file():
