@@ -4,6 +4,7 @@ Includes tools for making it easier to use or test functions
 import re
 import inspect
 from pathlib import Path
+from typing import TypeGuard
 from datetime import datetime
 from ..core import *
 from ..templates import TMPL_ROOT_PATH
@@ -14,6 +15,23 @@ __all__ = [
     "ContinuumElement",
     "AutoConverter"
 ]
+
+
+def istruthy[TruthyType](object_: TruthyType | None) -> TypeGuard[TruthyType]:
+    """
+    A type guard function for determining whether an object evaluates to truthy
+
+    Parameters
+    ----------
+    object_ : [TruthyType | None]
+        The object to be evaluated for truthiness.
+
+    Returns
+    -------
+    TypeGuard[TruthyType]
+        Returns ``True`` if the object is truthy, ``False`` if it is falsy or ``None``.
+    """
+    return bool(object_)
 
 
 class _CommonParameters:
@@ -261,7 +279,7 @@ class AutoConverter(ContinuumElement):
     tmpl_pattern_format: str = "*tmpl*.zsoil.inp"
     filename_format: str = "{name}@{flag}.zsoil.inp"
     regex_delete_escape = re.compile(r"\x1b\[[;\d]+m")
-    __initial_path: Path = Path().resolve()
+    __initial_root_path: Path = Path().resolve()
     __title_format = (Style.BRIGHT
                       + Fore.RED + "\n<{title}> Script Running ..."
                       + Style.RESET_ALL)
@@ -321,7 +339,7 @@ class AutoConverter(ContinuumElement):
                   + Fore.RED + "<Script> Running >>>"
                   + Style.RESET_ALL)
             self.__split_line_print()
-            for path in filter(None, paths):
+            for path in filter(istruthy, paths):
                 self.match_suffix(input_path=path)
         elif self.__tmpl_path.is_file():
             self.__activate_options_command()
@@ -455,7 +473,7 @@ class AutoConverter(ContinuumElement):
             The list of data-path for storing ``*.inp`` files.
         """
         _valid_data_paths: set[Path] = set()
-        for path in filter(None, data_paths):
+        for path in filter(istruthy, data_paths):
             _path: Path | None = (
                 Path(path).resolve()
                 if isinstance(path, str | Path)
@@ -482,16 +500,16 @@ class AutoConverter(ContinuumElement):
         Path
             Returns the ``.inp`` file saving path.
         """
-        _root_path: Path = (
+        currect_path: Path = (
             Path(root_path)
             if isinstance(root_path, str | Path)
-            else self.__initial_path
+            else self.__initial_root_path
         )
-        if _root_path.is_dir():
-            return _root_path
-        elif _root_path.is_file():
-            return _root_path.resolve().parent
-        return self.__initial_path
+        if currect_path.is_dir():
+            return currect_path
+        elif currect_path.is_file():
+            return currect_path.resolve().parent
+        return self.__initial_root_path
 
     def __get_tmpl_path(self, root_path: str | Path = None) -> Path:
         """
@@ -527,17 +545,17 @@ class AutoConverter(ContinuumElement):
         Path
             Returns the selected INP template rootpath.
         """
-        _root_path: Path = (
+        currect_path: Path = (
             Path(root_path)
             if isinstance(root_path, str | Path)
             else TMPL_ROOT_PATH
         )
-        if _root_path.is_file():
-            return _root_path
-        if not _root_path.is_dir():
-            _root_path = TMPL_ROOT_PATH
+        if currect_path.is_file():
+            return currect_path
+        if not currect_path.is_dir():
+            currect_path = TMPL_ROOT_PATH
         path_list: list[Path] = []
-        for path in _root_path.rglob(self.tmpl_pattern_format):
+        for path in currect_path.rglob(self.tmpl_pattern_format):
             if path.is_file():
                 path_list.append(path)
         if (path_list_length := len(path_list)) > 1:
@@ -554,7 +572,7 @@ class AutoConverter(ContinuumElement):
                     return path_list[num - 1]
                 self._message_print("Invalid " + Fore.MAGENTA + "<Input>")
             self._message_print("Using First " + Fore.MAGENTA + "<Path>")
-        return path_list[0] if path_list_length else self.__initial_path
+        return path_list[0] if path_list_length else self.__initial_root_path
 
     def __split_line_print(self):
         """
@@ -700,14 +718,14 @@ class AutoConverter(ContinuumElement):
               of which row;
             - If the input is other, it will enter the next loop and print log.
         """
-        commands = " ".join(map(str, filter(None, commands)))
-        if not commands:
+        _commands = " ".join(map(str, filter(istruthy, commands)))
+        if not _commands:
             print(self.__title_format.format(title="INP-Setting"))
-            if commands := input(self.__setting_options).strip():
+            if _commands := input(self.__setting_options).strip():
                 self.__split_line_print()
             else:
                 return
-        for command in commands.split():
+        for command in _commands.split():
             match command.upper():
                 case "1" | "-H" | "-DOC" | "-HELP":
                     print(Style.BRIGHT
