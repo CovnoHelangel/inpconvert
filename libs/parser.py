@@ -303,8 +303,8 @@ class InpParser:
                 return content.decode(
                     encoding=self.encoding, errors=self.errors
                 )
-            case Path() as _filepath if _filepath.is_file():
-                return _filepath.read_text(
+            case Path() as _file_path if _file_path.is_file():
+                return _file_path.read_text(
                     encoding=self.encoding, errors=self.errors
                 )
             case _:

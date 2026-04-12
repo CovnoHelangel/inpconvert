@@ -5,5 +5,5 @@
 """
 INP Files Convert
 """
-from .core import *
+from .libs import *
 from .scripts.tools import AutoConverter, ContinuumElement
