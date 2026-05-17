@@ -11,7 +11,7 @@ class AnsiCodes:
     """
     This class generates ANSI character codes to printing colors to terminals.
     """
-    __CSI: str = "\033[{code}m"
+    __escape_format: str = "\033[{code}m"
 
     def __init__(self):
         self._create_ansi_codes()
@@ -21,11 +21,11 @@ class AnsiCodes:
         Create instance attributes wrapped with the ANSI escape sequence
         """
         for name in dir(self):
-            if not name.startswith("_"):
+            if name.startswith("ANSI_"):
                 setattr(
                     self,
-                    name,
-                    self.__CSI.format(
+                    name.split("_", 1)[-1],
+                    self.__escape_format.format(
                         code=getattr(self, name)
                     )
                 )
@@ -35,27 +35,44 @@ class AnsiFore(AnsiCodes):
     """
     This class generates ANSI character codes to printing colors to terminals.
     """
-    BLACK = 30
-    RED = 31
-    GREY = 90
-    GREEN = 32
-    YELLOW = 33
-    BLUE = 34
-    MAGENTA = 35
-    CYAN = 36
-    WHITE = 37
-    RESET = 39
+    ANSI_BLACK = 30
+    ANSI_RED = 31
+    ANSI_GREY = 90
+    ANSI_GREEN = 32
+    ANSI_YELLOW = 33
+    ANSI_BLUE = 34
+    ANSI_MAGENTA = 35
+    ANSI_CYAN = 36
+    ANSI_WHITE = 37
+    ANSI_RESET = 39
+    # Color Character
+    BLACK: str
+    RED: str
+    GREY: str
+    GREEN: str
+    YELLOW: str
+    BLUE: str
+    MAGENTA: str
+    CYAN: str
+    WHITE: str
+    RESET: str
 
 
 class AnsiStyle(AnsiFore):
     """
     This class generates ANSI character codes to printing colors to terminals.
     """
-    BRIGHT = 1
-    DIM = 2
-    UNDERLINE = 4
-    NORMAL = 22
-    RESET_ALL = 0
+    ANSI_BRIGHT = 1
+    ANSI_DIM = 2
+    ANSI_UNDERLINE = 4
+    ANSI_NORMAL = 22
+    ANSI_RESET_ALL = 0
+    # Color Character
+    BRIGHT: str
+    DIM: str
+    UNDERLINE: str
+    NORMAL: str
+    RESET_ALL: str
 
 
 Fore = AnsiFore()

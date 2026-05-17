@@ -81,7 +81,7 @@ class ContinuumElement(_CommonParameters):
     """
     _notice_format = (Style.BRIGHT
                       + Fore.WHITE + "=> "
-                      + Fore.RED + "<Notice> "
+                      + Fore.RED + "[Notice] "
                       + Fore.GREEN + "["
                       + Fore.RED + "{msg}"
                       + Fore.GREEN + "]"
@@ -268,8 +268,9 @@ class AutoConverter(ContinuumElement):
     Examples
     --------
     >>> # Only INP files of the "mechdat" are obtained
-    >>> api = AutoConverter("Folder1", "Folder2",
-    ...                   root_path="Desktop")
+    >>> api = AutoConverter(
+    ...     "Folder1", "Folder2", root_path="Desktop"
+    ... )
     >>> api.inp_pattern_format = "*.mechdat.inp"
     >>> api()
     """
@@ -278,7 +279,7 @@ class AutoConverter(ContinuumElement):
     inp_pattern_format: str = "*.inp"
     tmpl_pattern_format: str = "*tmpl*.zsoil.inp"
     filename_format: str = "{name}@{flag}.zsoil.inp"
-    regex_delete_escape = re.compile(r"\x1b\[[;\d]+m")
+    regex_delete_escape = re.compile(r"\x1b\[[;\d]+m", re.I)
     __initial_root_path: Path = Path().resolve()
     __title_format = (Style.BRIGHT
                       + Fore.RED + "\n<{title}> Script Running ..."
@@ -511,7 +512,7 @@ class AutoConverter(ContinuumElement):
             return currect_path.resolve().parent
         return self.__initial_root_path
 
-    def __get_tmpl_path(self, root_path: str | Path = None) -> Path:
+    def __get_tmpl_path(self, root_path: str | Path | None = None) -> Path:
         """
         Use to obtain the INP template rootpath when the rootpath
         to the template file parameter does not exist.
@@ -582,7 +583,7 @@ class AutoConverter(ContinuumElement):
               + Fore.GREEN + self.split_line
               + Style.RESET_ALL)
 
-    def match_suffix(self, input_path: str | Path = None):
+    def match_suffix(self, input_path: str | Path | None = None):
         """
         Automatically identify which Conversion Class to use based on suffix.
 
@@ -601,12 +602,9 @@ class AutoConverter(ContinuumElement):
         input_path : str | Path | None
             The Path of the input file.
         """
-        _input_path: Path | None = (
-            Path(input_path)
-            if isinstance(input_path, str | Path)
-            else None
-        )
-        if _input_path is None:
+        if isinstance(input_path, str | Path):
+            _input_path = Path(input_path)
+        else:
             self._message_print(
                 "Unrecognized Input Path Type!"
             )
@@ -624,27 +622,21 @@ class AutoConverter(ContinuumElement):
             flag=datetime_start.strftime(format=self.time_format)
         )
         output_path = self.__root_path / filename
-        _kwargs: dict[str, str | Path] = {
-            "input_path": _input_path,
-            "output_path": output_path,
-            "tmpl_path": self.__tmpl_path
-        }
+        converter: type[InpParser] | None = None
         match _input_path.name.lower().rsplit(".", 2):
             case _, "zsoil" | "zs" | "geo", "inp":
-                if self.inp_normalize:
-                    output_path.write_bytes(_input_path.read_bytes())
-                else:
-                    InpParser(**_kwargs)()
+                if not self.inp_normalize:
+                    converter = InpParser
             case _, "mechdat" | "proj" | "prj", "inp" | "dat":
-                AnsysProjectConverter(**_kwargs)()
+                converter = AnsysProjectConverter
             case _, "scdoc" | "scdm" | "sc", "inp":
-                AnsysSpaceClaimConverter(**_kwargs)()
+                converter = AnsysSpaceClaimConverter
             case _, "ls-dyna" | "ls" | "k", "inp" | "k":
-                AnsysLsDynaConverter(**_kwargs)()
+                converter = AnsysLsDynaConverter
             case _, "abaqus" | "abq" | "aq", "inp":
-                AbaqusConverter(**_kwargs)()
+                converter = AbaqusConverter
             case _, "abaqus-cae" | "abq-cae" | "cae", "inp":
-                AbaqusCAEConverter(**_kwargs)()
+                converter = AbaqusCAEConverter
             case _, _class, "inp" | "dat":
                 self._message_print("Unrecognized INP Class!")
                 print(Style.BRIGHT
@@ -659,7 +651,15 @@ class AutoConverter(ContinuumElement):
                       + Fore.MAGENTA + f"<{_input_path}>"
                       + Style.RESET_ALL)
                 return
+        if converter is not None:
+            converter(
+                input_path=_input_path,
+                output_path=output_path,
+                tmpl_path=self.__tmpl_path
+            )()
         if self.inp_normalize:
+            if converter is None:
+                output_path.write_bytes(_input_path.read_bytes())
             self.standardization(input_path=output_path)
         elapsed = datetime.now() - datetime_start
         print(Style.BRIGHT
@@ -731,7 +731,7 @@ class AutoConverter(ContinuumElement):
                     print(Style.BRIGHT
                           + Fore.MAGENTA + "\nHELP-DOCUMENT:"
                           + Fore.YELLOW + f"\n{self.split_line}\n"
-                          + Fore.BLUE + self.__activate_options_document
+                          + Fore.BLUE + str(self.__activate_options_document)
                           + Style.RESET_ALL)
                     input(Fore.BLACK + "<Press To Continue>"
                           + Style.RESET_ALL)
