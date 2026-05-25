@@ -17,7 +17,7 @@ __all__ = [
 ]
 
 
-def istruthy[TruthyType](object_: TruthyType | None) -> TypeGuard[TruthyType]:
+def istruthy[TruthyType](object_: TruthyType | None, /) -> TypeGuard[TruthyType]:
     """
     A type guard function for determining whether an object evaluates to truthy
 
@@ -227,24 +227,11 @@ class AutoConverter(ContinuumElement):
     """
     Class for automatic recognition and conversion of inp files
 
-    Parameters
-    ----------
-    data_paths : tuple[str | Path | None, ...]
-        Data-path for storing ``*.inp`` files.
-    root_path : str | Path | None
-        The root Path of the output file.
-        If the parameter is empty, use the Path of Current folder.
-    tmpl_path : str | Path | None
-        The path to the template of the ``.inp`` file or the folder where it is stored.
-        If it is ``None``, use the root path of this script as a folder path pass in.
-    inp_normalize: bool | None
-        When True, enable the standardization function of element nodes.
-
     Attributes
     ----------
     split_line : str
         Print split line.
-    time_format : str
+    datetime_format : str
         The string of format time specification.
     inp_pattern_format : str
         The string of format INP files path pattern.
@@ -273,9 +260,22 @@ class AutoConverter(ContinuumElement):
     ... )
     >>> api.inp_pattern_format = "*.mechdat.inp"
     >>> api()
+
+    Parameters
+    ----------
+    data_paths : tuple[str | Path | None, ...]
+        Data-path for storing ``*.inp`` files.
+    root_path : str | Path | None
+        The root Path of the output file.
+        If the parameter is empty, use the Path of Current folder.
+    tmpl_path : str | Path | None
+        The path to the template of the ``.inp`` file or the folder where it is stored.
+        If it is ``None``, use the root path of this script as a folder path pass in.
+    inp_normalize: bool | None
+        When True, enable the standardization function of element nodes.
     """
     split_line: str = "-" * 30
-    time_format: str = "Time[%Y-%m-%d](%H,%M,%S)"
+    datetime_format: str = "Time[%Y-%m-%d](%H,%M,%S)"
     inp_pattern_format: str = "*.inp"
     tmpl_pattern_format: str = "*tmpl*.zsoil.inp"
     filename_format: str = "{name}@{flag}.zsoil.inp"
@@ -619,7 +619,7 @@ class AutoConverter(ContinuumElement):
         datetime_start = datetime.now()
         filename = self.filename_format.format(
             name=_input_path.stem,
-            flag=datetime_start.strftime(format=self.time_format)
+            flag=datetime_start.strftime(format=self.datetime_format)
         )
         output_path = self.__root_path / filename
         converter: type[InpParser] | None = None

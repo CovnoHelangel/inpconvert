@@ -34,23 +34,6 @@ class InpParser:
       + Q4: 1 2 3 4
       + T3: 1 2 3 1
 
-    Parameters
-    ----------
-    input_path : str | Path | None
-        The Path of the input file.
-        This parameter takes effect in order of priority over parameter ``input_content``.
-    output_path : str | Path | None
-        The Path of the output file.
-        When this path is invalid, the path will be ``input_path``.
-    input_content : str | Path | None
-        The ``.inp`` file's content, only character input is accepted.
-        This parameter takes effect when parameter ``input_path`` is invalid.
-    tmpl_path : str | Path | None
-        The Path of the template of the ``.inp`` file.
-        This parameter takes effect in order of priority over parameter ``tmpl_content``.
-    tmpl_content : str | None
-        The template file's content, only character input is accepted.
-
     Attributes
     ----------
     encoding : str
@@ -93,6 +76,23 @@ class InpParser:
     regex_shell : re.Pattern[str]
         Type: Order | ID | SXQ4/SXT3 | Node_Order * 4/3 (SXQ4/SXT3)
               | int * 3 | Material | ...
+
+    Parameters
+    ----------
+    input_path : str | Path | None
+        The Path of the input file.
+        This parameter takes effect in order of priority over parameter ``input_content``.
+    output_path : str | Path | None
+        The Path of the output file.
+        When this path is invalid, the path will be ``input_path``.
+    input_content : str | Path | None
+        The ``.inp`` file's content, only character input is accepted.
+        This parameter takes effect when parameter ``input_path`` is invalid.
+    tmpl_path : str | Path | None
+        The Path of the template of the ``.inp`` file.
+        This parameter takes effect in order of priority over parameter ``tmpl_content``.
+    tmpl_content : str | None
+        The template file's content, only character input is accepted.
     """
     encoding: str = "gbk"
     errors: str = "replace"
@@ -447,7 +447,7 @@ class InpParser:
 
         Returns
         -------
-        [_CollectionsType]
+        _CollectionsType
             ing: [{"order": order, "nodes": "x_node y_node z_node", "layer": layer}, ...]
             i0g: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
             ibg: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
