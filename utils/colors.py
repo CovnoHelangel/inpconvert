@@ -11,7 +11,7 @@ class AnsiCodes:
     """
     This class generates ANSI character codes to printing colors to terminals.
     """
-    __escape_format: str = "\033[{code}m"
+    _ansi_code_format: str = "\x1b[{code}m"
 
     def __init__(self):
         self._create_ansi_codes()
@@ -25,7 +25,7 @@ class AnsiCodes:
                 setattr(
                     self,
                     name.split("_", 1)[-1],
-                    self.__escape_format.format(
+                    self._ansi_code_format.format(
                         code=getattr(self, name)
                     )
                 )

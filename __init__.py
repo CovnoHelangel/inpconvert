@@ -6,4 +6,4 @@
 INP Files Convert
 """
 from .libs import *
-from .scripts.tools import AutoConverter, ContinuumElement
+from .scripts.tools import *

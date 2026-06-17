@@ -80,7 +80,6 @@ class ContinuumElement(_CommonParameters):
         The structure is: ``dict[node count, setting count]``
     """
     _notice_format = (Style.BRIGHT
-                      + Fore.WHITE + "=> "
                       + Fore.RED + "[Notice] "
                       + Fore.GREEN + "["
                       + Fore.RED + "{msg}"
@@ -501,15 +500,15 @@ class AutoConverter(ContinuumElement):
         Path
             Returns the ``.inp`` file saving path.
         """
-        currect_path: Path = (
+        current_path: Path = (
             Path(root_path)
             if isinstance(root_path, str | Path)
             else self.__initial_root_path
         )
-        if currect_path.is_dir():
-            return currect_path
-        elif currect_path.is_file():
-            return currect_path.resolve().parent
+        if current_path.is_dir():
+            return current_path
+        elif current_path.is_file():
+            return current_path.resolve().parent
         return self.__initial_root_path
 
     def __get_tmpl_path(self, root_path: str | Path | None = None) -> Path:
