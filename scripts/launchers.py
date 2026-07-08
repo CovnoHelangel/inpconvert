@@ -4,34 +4,17 @@ Includes tools for making it easier to use or test functions
 import re
 import inspect
 from pathlib import Path
-from typing import TypeGuard
 from datetime import datetime
 from ..libs import *
 from ..templates import TMPL_ROOT_PATH
 from ..utils.colors import Fore, Style
+from ..utils.tools import istruthy
 
 
 __all__ = [
     "ContinuumElement",
     "AutoConverter"
 ]
-
-
-def istruthy[TruthyType](object_: TruthyType | None, /) -> TypeGuard[TruthyType]:
-    """
-    A type guard function for determining whether an object evaluates to truthy
-
-    Parameters
-    ----------
-    object_ : [TruthyType | None]
-        The object to be evaluated for truthiness.
-
-    Returns
-    -------
-    TypeGuard[TruthyType]
-        Returns ``True`` if the object is truthy, ``False`` if it is falsy or ``None``.
-    """
-    return bool(object_)
 
 
 class _CommonParameters:
@@ -49,11 +32,11 @@ class _CommonParameters:
     _ibg : str
         The flag of "ibg" in ZSoil's ``.inp`` file.
     """
-    _core = InpParser
-    encoding: str = _core.encoding
-    errors: str = _core.errors
-    _i0g: str = _core.i0g
-    _ibg: str = _core.ibg
+    _core: type[InpParser] = InpParser
+    encoding: str = InpParser.encoding
+    errors: str = InpParser.errors
+    _i0g: str = InpParser.i0g
+    _ibg: str = InpParser.ibg
 
 
 class ContinuumElement(_CommonParameters):

@@ -4,7 +4,7 @@ Core of Conversion Function
 import re
 from pathlib import Path
 from typing import Callable
-from .._types import _CollectionsType
+from .._types import CollectionsType
 
 
 __all__ = ["InpParser"]
@@ -334,7 +334,7 @@ class InpParser:
         ----------
         nodes : str
             A string containing the node number, separated by Spaces.
-        kwargs : dict[str, str]
+        **kwargs : str
             Other relevant parameters of the element.
 
         Returns
@@ -357,7 +357,7 @@ class InpParser:
         ----------
         nodes : str
             A string containing the node number, separated by Spaces.
-        kwargs : dict[str, str]
+        **kwargs : dict[str, str]
             Other relevant parameters of the element.
 
         Returns
@@ -439,7 +439,7 @@ class InpParser:
                     errors=self.errors
                 )
 
-    def convert(self) -> _CollectionsType:
+    def convert(self) -> CollectionsType:
         """
         Conversion Function
 
@@ -447,12 +447,12 @@ class InpParser:
 
         Returns
         -------
-        _CollectionsType
+        CollectionsType
             ing: [{"order": order, "nodes": "x_node y_node z_node", "layer": layer}, ...]
             i0g: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
             ibg: [{"order": order, "id": id, "nodes": nodes, "material": material}, ...]
         """
-        converted_collection: _CollectionsType = {
+        converted_collection: CollectionsType = {
             self.ing: (ing_collection := []),
             self.i0g: (i0g_collection := []),
             self.ibg: (ibg_collection := []),

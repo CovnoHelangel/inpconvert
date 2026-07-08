@@ -4,7 +4,7 @@ Convert the output files of other FE software to ZSoil input files
 import re
 from typing import Any, Generator
 from .parser import InpParser
-from .._types import _CollectionsType
+from .._types import CollectionsType
 
 
 __all__ = [
@@ -46,8 +46,8 @@ class AnsysProjectConverter(InpParser):
         r"(?P<direct>\d+) *(?=\n|$)"
     )
 
-    def convert(self) -> _CollectionsType:
-        converted_collection: _CollectionsType = {
+    def convert(self) -> CollectionsType:
+        converted_collection: CollectionsType = {
             self.ing: (ing_collection := []),
             self.i0g: (i0g_collection := []),
             self.ibg: (ibg_collection := [])
@@ -118,8 +118,8 @@ class AnsysLsDynaConverter(AnsysProjectConverter):
         r"(?P<nodes>[\d ]+)"
     )
 
-    def convert(self) -> _CollectionsType:
-        converted_collection: _CollectionsType = {
+    def convert(self) -> CollectionsType:
+        converted_collection: CollectionsType = {
             self.ing: (ing_collection := []),
             self.i0g: (i0g_collection := [])
         }
@@ -174,8 +174,8 @@ class AbaqusConverter(InpParser):
         for line in filter(None, long_text.splitlines()):
             yield line.split(",")
 
-    def convert(self) -> _CollectionsType:
-        converted_collection: _CollectionsType = {
+    def convert(self) -> CollectionsType:
+        converted_collection: CollectionsType = {
             self.ing: (ing_collection := []),
             self.i0g: (i0g_collection := [])
         }
@@ -216,8 +216,8 @@ class AbaqusCAEConverter(AbaqusConverter):
         r"(?P<end>\d+)", re.I
     )
 
-    def convert(self) -> _CollectionsType:
-        converted_collection: _CollectionsType = {
+    def convert(self) -> CollectionsType:
+        converted_collection: CollectionsType = {
             self.ing: (ing_collection := []),
             self.i0g: (i0g_collection := [])
         }
