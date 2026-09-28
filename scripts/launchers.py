@@ -8,7 +8,7 @@ from datetime import datetime
 from ..libs import *
 from ..templates import TMPL_ROOT_PATH
 from ..utils.colors import Fore, Style
-from ..utils.tools import istruthy
+from ..utils.guards import istruthy
 
 
 __all__ = [
@@ -262,7 +262,7 @@ class AutoConverter(ContinuumElement):
     tmpl_pattern_format: str = "*tmpl*.zsoil.inp"
     filename_format: str = "{name}@{flag}.zsoil.inp"
     regex_delete_escape = re.compile(r"\x1b\[[;\d]+m", re.I)
-    __initial_root_path: Path = Path().resolve()
+    __initial_root_path: Path = Path.cwd()
     __title_format = (Style.BRIGHT
                       + Fore.RED + "\n<{title}> Script Running ..."
                       + Style.RESET_ALL)
