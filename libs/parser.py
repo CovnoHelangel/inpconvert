@@ -119,7 +119,7 @@ class InpParser:
     __ilg_format: str = "{order} {id} {nodes} 1 1 1 {material} 0 0 0 0 1 0"
     # element regex
     regex_node = re.compile(
-        r"(?P<order>\d+)"
+        r"(?P<order>\d+) +"
         r"(?P<coord>(?: *-?\d\.\d+E[+-]\d{2}){3}) +"
         r"(?P<layer>\d+) *(?=\n|$)", re.I
     )
@@ -140,9 +140,8 @@ class InpParser:
     regex_shell = re.compile(
         r"(?P<order>\d+) +"
         r"(?P<id>\d+) +SX(?:Q4|T3)"
-        r"(?P<nodes>(?: +\d+){3,4}?)"
-        r"(?P<material> +\d+){4}"
-        r"(?: +\d+){6} *(?=\n|$)", re.I
+        r"(?P<nodes>(?: +\d+){3,4}?)(?: +\d+){3} +"
+        r"(?P<material>\d+)(?: +\d+){6} *(?=\n|$)", re.I
     )
     # element type format
     nodes_type_replace: str = "NODES <{nodes}>"
@@ -273,9 +272,9 @@ class InpParser:
             The converted content of ``INP``.
             Or the ``pathlib.Path`` of file.
         """
-        _content = self._decode(content=content)
-        if isinstance(_content, str):
-            self._inp_content: str = _content
+        decoding_content = self._decode(content=content)
+        if isinstance(decoding_content, str):
+            self._inp_content: str = decoding_content
 
     def _decode(
             self,

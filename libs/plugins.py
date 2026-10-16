@@ -31,18 +31,19 @@ class AnsysProjectConverter(InpParser):
     """
     __direct_nodes_format = "{nodes} {nodes}"
     regex_node = re.compile(
-        r"(?P<order>\d+)"
-        r"(?P<coord>(?: +-?\d\.\d+E[+-]\d{2}){3})", re.I
+        r"(?P<order>\d+) +"
+        r"(?P<coord>(?: *-?\d\.\d+E[+-]\d{2}){3})", re.I
     )
     regex_block = re.compile(
-        r"(?P<material>\d+) +\d+"
-        r"(?P<id> +\d+){9}"
+        r"(?P<material>\d+)(?: +\d+){9} +"
+        r"(?P<id>\d+)"
         r"(?P<nodes>(?:(?: +[1-9]\d*){4}){1,2})"
     )
     regex_beam = re.compile(
-        r"(?<=\n) *(?P<material>\d+) +\d+"
-        r"(?P<id> +\d+){9} +"
-        r"(?P<nodes>\d+ +\d+) +"
+        r"(?<=\n) *"
+        r"(?P<material>\d+)(?: +\d+){9} +"
+        r"(?P<id>\d+)"
+        r"(?P<nodes>(?: +[1-9]\d*){2}) +"
         r"(?P<direct>\d+) *(?=\n|$)"
     )
 
@@ -90,15 +91,16 @@ class AnsysSpaceClaimConverter(AnsysProjectConverter):
         r"(?P<coord>(?: *-?\d\.\d+E[+-]\d{2}){3})", re.I
     )
     regex_block = re.compile(
-        r"(?:0 +(?P<material>\d+)|"
-        r"(?P<class>\d+) +\d+)"
+        r"(?:0 +"
+        r"(?P<material>\d+)|(?P<class>\d+) +\d+)"
         r"(?P<id> +\d+){9}"
         r"(?P<nodes>(?:(?: +[1-9]\d*){4}){1,2})"
     )
     regex_beam = re.compile(
-        r"(?<=\n) *0 +(?P<material>\d+)"
-        r"(?P<id> +\d+){9} +"
-        r"(?P<nodes>\d+ +\d+) +"
+        r"(?<=\n) *0 +"
+        r"(?P<material>\d+)(?: +\d+){9} +"
+        r"(?P<id>\d+)"
+        r"(?P<nodes>(?: +[1-9]\d*){2}) +"
         r"(?P<direct>\d+) *(?=\n|$)"
     )
 
@@ -107,15 +109,15 @@ class AnsysLsDynaConverter(AnsysProjectConverter):
     """
     The Ansys LS-DYNA output file is converted to the ZSoil input file.
     """
-    unit_scale: float | int = 1e-3
+    unit_scale: int | float = 1e-3
     regex_node = re.compile(
         r"(?P<order>\d+)"
         r"(?P<coord>(?: +-?\d+\.\d+){3})"
     )
     regex_block = re.compile(
         r"(?P<id>\d+) +"
-        r"(?P<material>\d+)\n +"
-        r"(?P<nodes>[\d ]+)"
+        r"(?P<material>\d+)\n"
+        r"(?P<nodes>(?:(?: +[1-9]\d*){4}){1,2})"
     )
 
     def convert(self) -> CollectionsType:
